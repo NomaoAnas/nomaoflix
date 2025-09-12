@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test API TMDB - NomaoFlix</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #141414;
+            color: white;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .test-section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #222;
+            border-radius: 8px;
+        }
+        .test-result {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .success {
+            background: #0f5132;
+            border: 1px solid #198754;
+        }
+        .error {
+            background: #58151c;
+            border: 1px solid #dc3545;
+        }
+        .loading {
+            background: #0c4a6e;
+            border: 1px solid #0284c7;
+        }
+        .movie-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .movie-card {
+            background: #333;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .movie-card img {
+            width: 100%;
+            height: 300px;
+            object-fit: cover;
+        }
+        .movie-info {
+            padding: 10px;
+        }
+        .movie-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .movie-meta {
+            font-size: 0.9em;
+            color: #ccc;
+        }
+        button {
+            background: #e50914;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        button:hover {
+            background: #f40612;
+        }
+        button:disabled {
+            background: #666;
+            cursor: not-allowed;
+        }
+        .api-key-input {
+            width: 300px;
+            padding: 8px;
+            margin-right: 10px;
+            border: 1px solid #555;
+            background: #333;
+            color: white;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Test API TMDB - NomaoFlix</h1>
+        
+        <div class="test-section">
+            <h2>Configuration de l'API</h2>
+            <input type="text" id="apiKey" class="api-key-input" placeholder="Entrez votre clé API TMDB" />
+            <button onclick="saveApiKey()">Sauvegarder</button>
+            <div id="apiKeyStatus" class="test-result" style="display: none;"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>Tests des endpoints TMDB</h2>
+            <button onclick="testPopularMovies()">Films Populaires</button>
+            <button onclick="testPopularTVShows()">Séries Populaires</button>
+            <button onclick="testTrending()">Contenu Tendance</button>
+            <button onclick="testSearch()">Recherche</button>
+            <button onclick="testGenres()">Genres</button>
+            <div id="testResults"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>Résultats</h2>
+            <div id="contentResults"></div>
+        </div>
+    </div>
+
+    <script>
+        let API_KEY = '';
+        const BASE_URL = 'https://api.themoviedb.org/3';
+        const IMAGE_BASE_URL = 'https://image.tmdb.org/t/p/w500';
+
+        function saveApiKey() {
+            const keyInput = document.getElementById('apiKey');
+            API_KEY = keyInput.value.trim();
+            const statusDiv = document.getElementById('apiKeyStatus');
+            
+            if (API_KEY) {
+                statusDiv.className = 'test-result success';
+                statusDiv.textContent = 'Clé API sauvegardée';
+                statusDiv.style.display = 'block';
+                localStorage.setItem('tmdb_api_key', API_KEY);
+            } else {
+                statusDiv.className = 'test-result error';
+                statusDiv.textContent = 'Veuillez entrer une clé API valide';
+                statusDiv.style.display = 'block';
+            }
+        }
+
+        function loadApiKey() {
+            const saved = localStorage.getItem('tmdb_api_key');
+            if (saved) {
+                API_KEY = saved;
+                document.getElementById('apiKey').value = saved;
+            }
+        }
+
+        async function makeApiCall(endpoint) {
+            if (!API_KEY) {
+                throw new Error('Clé API non configurée');
+            }
+
+            const url = `${BASE_URL}${endpoint}${endpoint.includes('?') ? '&' : '?'}api_key=${API_KEY}&language=fr-FR`;
+            console.log('Appel API:', url);
+            
+            const response = await fetch(url);
+            if (!response.ok) {
+                throw new Error(`Erreur HTTP: ${response.status} - ${response.statusText}`);
+            }
+            
+            return await response.json();
+        }
+
+        function showResult(testName, success, data, error = null) {
+            const resultsDiv = document.getElementById('testResults');
+            const resultDiv = document.createElement('div');
+            resultDiv.className = success ? 'test-result success' : 'test-result error';
+            
+            if (success) {
+                resultDiv.innerHTML = `
+                    <strong>${testName}</strong> ✅<br>
+                    Résultats: ${data.results ? data.results.length : 'N/A'} éléments
+                `;
+            } else {
+                resultDiv.innerHTML = `
+                    <strong>${testName}</strong> ❌<br>
+                    Erreur: ${error}
+                `;
+            }
+            
+            resultsDiv.appendChild(resultDiv);
+        }
+
+        function displayContent(data, type = 'movie') {
+            const contentDiv = document.getElementById('contentResults');
+            contentDiv.innerHTML = '';
+            
+            if (data.results && data.results.length > 0) {
+                const grid = document.createElement('div');
+                grid.className = 'movie-grid';
+                
+                data.results.slice(0, 12).forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = 'movie-card';
+                    
+                    const title = item.title || item.name;
+                    const releaseDate = item.release_date || item.first_air_date;
+                    const posterPath = item.poster_path;
+                    
+                    card.innerHTML = `
+                        ${posterPath ? `<img src="${IMAGE_BASE_URL}${posterPath}" alt="${title}">` : '<div style="height:300px;background:#555;display:flex;align-items:center;justify-content:center;">Pas d\'image</div>'}
+                        <div class="movie-info">
+                            <div class="movie-title">${title}</div>
+                            <div class="movie-meta">
+                                ${releaseDate ? new Date(releaseDate).getFullYear() : 'N/A'} |
+                                ⭐ ${Math.round(item.vote_average * 10) / 10}
+                            </div>
+                        </div>
+                    `;
+                    
+                    grid.appendChild(card);
+                });
+                
+                contentDiv.appendChild(grid);
+            }
+        }
+
+        async function testPopularMovies() {
+            try {
+                const data = await makeApiCall('/movie/popular');
+                showResult('Films Populaires', true, data);
+                displayContent(data, 'movie');
+            } catch (error) {
+                showResult('Films Populaires', false, null, error.message);
+            }
+        }
+
+        async function testPopularTVShows() {
+            try {
+                const data = await makeApiCall('/tv/popular');
+                showResult('Séries Populaires', true, data);
+                displayContent(data, 'tv');
+            } catch (error) {
+                showResult('Séries Populaires', false, null, error.message);
+            }
+        }
+
+        async function testTrending() {
+            try {
+                const data = await makeApiCall('/trending/all/week');
+                showResult('Contenu Tendance', true, data);
+                displayContent(data, 'mixed');
+            } catch (error) {
+                showResult('Contenu Tendance', false, null, error.message);
+            }
+        }
+
+        async function testSearch() {
+            try {
+                const data = await makeApiCall('/search/multi?query=avengers');
+                showResult('Recherche (Avengers)', true, data);
+                displayContent(data, 'mixed');
+            } catch (error) {
+                showResult('Recherche', false, null, error.message);
+            }
+        }
+
+        async function testGenres() {
+            try {
+                const movieGenres = await makeApiCall('/genre/movie/list');
+                const tvGenres = await makeApiCall('/genre/tv/list');
+                showResult('Genres', true, { 
+                    movie_genres: movieGenres.genres?.length || 0,
+                    tv_genres: tvGenres.genres?.length || 0
+                });
+                
+                // Afficher les genres
+                const contentDiv = document.getElementById('contentResults');
+                contentDiv.innerHTML = `
+                    <h3>Genres de Films (${movieGenres.genres?.length || 0})</h3>
+                    <p>${movieGenres.genres?.map(g => g.name).join(', ') || 'Aucun'}</p>
+                    <h3>Genres de Séries (${tvGenres.genres?.length || 0})</h3>
+                    <p>${tvGenres.genres?.map(g => g.name).join(', ') || 'Aucun'}</p>
+                `;
+            } catch (error) {
+                showResult('Genres', false, null, error.message);
+            }
+        }
+
+        // Charger la clé API au démarrage
+        loadApiKey();
+        
+        // Afficher les instructions
+        if (!API_KEY) {
+            document.getElementById('testResults').innerHTML = `
+                <div class="test-result loading">
+                    <strong>Instructions:</strong><br>
+                    1. Obtenez une clé API sur <a href="https://www.themoviedb.org/settings/api" target="_blank">TMDB</a><br>
+                    2. Entrez votre clé dans le champ ci-dessus<br>
+                    3. Cliquez sur "Sauvegarder"<br>
+                    4. Testez les différents endpoints
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
