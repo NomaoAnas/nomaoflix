@@ -81,6 +81,61 @@ export interface TMDBCrew {
   profile_path?: string;
 }
 
+export interface TMDBEpisode {
+  id: number;
+  name: string;
+  overview: string;
+  episode_number: number;
+  season_number: number;
+  air_date: string;
+  runtime?: number;
+  vote_average: number;
+  still_path?: string;
+}
+
+export interface TMDBSeason {
+  id: number;
+  name: string;
+  overview: string;
+  season_number: number;
+  episode_count: number;
+  air_date: string;
+  poster_path?: string;
+}
+
+export interface TMDBSeasonDetails {
+  id: number;
+  name: string;
+  overview: string;
+  season_number: number;
+  episodes: TMDBEpisode[];
+  air_date: string;
+  poster_path?: string;
+}
+
+// Interface pour les épisodes dans l'application
+export interface Episode {
+  id: string;
+  title: string;
+  description: string;
+  episodeNumber: number;
+  seasonNumber: number;
+  duration?: number;
+  airDate: string;
+  rating: number;
+  thumbnail?: string;
+}
+
+export interface Season {
+  id: string;
+  name: string;
+  seasonNumber: number;
+  episodeCount: number;
+  airDate: string;
+  poster?: string;
+  overview: string;
+}
+
 // Interface adaptée pour l'application
 export interface ContentItem {
   id: string;
@@ -96,6 +151,7 @@ export interface ContentItem {
   duration?: number;
   seasons?: number;
   episodes?: number;
+  seasonsData?: Season[]; // Informations détaillées sur les saisons
   languages: {
     audio: string[];
     subtitles: string[];
@@ -153,10 +209,11 @@ class TMDBService {
   private genresCache: { movies: TMDBGenre[]; tv: TMDBGenre[] } = { movies: [], tv: [] };
   private cache: Map<string, { data: any; timestamp: number }> = new Map();
   private cacheTimeout = 5 * 60 * 1000; // 5 minutes
+  private genresInitialized: Promise<void>;
 
   constructor() {
     this.apiKey = TMDB_CONFIG.API_KEY;
-    this.initializeGenres();
+    this.genresInitialized = this.initializeGenres();
   }
 
   private getCachedData(key: string): any | null {
@@ -171,7 +228,7 @@ class TMDBService {
     this.cache.set(key, { data, timestamp: Date.now() });
   }
 
-  private async initializeGenres() {
+  private async initializeGenres(): Promise<void> {
     try {
       const [moviesResponse, tvResponse] = await Promise.all([
         fetch(`${TMDB_API_BASE_URL}/genre/movie/list?api_key=${this.apiKey}&language=fr-FR`),
@@ -187,6 +244,9 @@ class TMDBService {
       }
     } catch (error) {
       console.error('Erreur lors du chargement des genres:', error);
+      // En cas d'erreur, initialiser avec des tableaux vides pour éviter les erreurs undefined
+      this.genresCache.movies = [];
+      this.genresCache.tv = [];
     }
   }
 
@@ -202,9 +262,18 @@ class TMDBService {
   }
 
   private mapGenreIds(genreIds: number[], type: 'movie' | 'tv'): string[] {
+    if (!genreIds || !Array.isArray(genreIds)) {
+      return [];
+    }
+    
     const genresArray = type === 'movie' ? this.genresCache.movies : this.genresCache.tv;
     
     return genreIds.map(id => {
+      // Si le cache n'est pas encore chargé, utiliser le mapping statique
+      if (!genresArray || genresArray.length === 0) {
+        return TMDB_GENRES_MAP[id] || 'Autre';
+      }
+      
       const genre = genresArray.find(g => g.id === id);
       return genre ? genre.name : TMDB_GENRES_MAP[id] || 'Autre';
     });
@@ -476,6 +545,9 @@ class TMDBService {
   // Récupérer les détails d'un film ou d'une série
   async getContentDetails(id: number, type: 'movie' | 'tv'): Promise<ContentItem | null> {
     try {
+      // S'assurer que les genres sont initialisés avant de continuer
+      await this.genresInitialized;
+      
       const endpoint = type === 'movie' ? 'movie' : 'tv';
       const response = await fetch(
         `${TMDB_API_BASE_URL}/${endpoint}/${id}?api_key=${this.apiKey}&language=fr-FR&append_to_response=credits,videos`
@@ -499,6 +571,10 @@ class TMDBService {
         contentItem = this.convertTMDBTVToContentItem(data, trailerUrl);
         contentItem.seasons = data.number_of_seasons;
         contentItem.episodes = data.number_of_episodes;
+        
+        // Récupérer les informations détaillées des saisons
+        const seasonsData = await this.getSeriesSeasons(id);
+        contentItem.seasonsData = seasonsData;
       }
 
       // Ajouter les informations de casting
@@ -527,7 +603,9 @@ class TMDBService {
   async getTrailerUrl(id: number, type: 'movie' | 'tv'): Promise<string | undefined> {
     try {
       const endpoint = type === 'movie' ? 'movie' : 'tv';
-      const response = await fetch(
+      
+      // Essayer d'abord avec la langue française
+      let response = await fetch(
         `${TMDB_API_BASE_URL}/${endpoint}/${id}/videos?api_key=${this.apiKey}&language=fr-FR`
       );
 
@@ -535,18 +613,36 @@ class TMDBService {
         return undefined;
       }
 
-      const data: TMDBVideoResponse = await response.json();
+      let data: TMDBVideoResponse = await response.json();
       
-      // Chercher une bande-annonce YouTube
-      const trailer = data.results.find(
+      // Chercher une bande-annonce YouTube en français
+      let trailer = data.results.find(
         video => video.site === 'YouTube' && 
                 (video.type === 'Trailer' || video.type === 'Teaser')
       );
 
-      if (trailer) {
-        return `https://www.youtube.com/watch?v=${trailer.key}`;
+      // Si aucune bande-annonce trouvée en français, essayer en anglais
+      if (!trailer) {
+        response = await fetch(
+          `${TMDB_API_BASE_URL}/${endpoint}/${id}/videos?api_key=${this.apiKey}&language=en-US`
+        );
+
+        if (response.ok) {
+          data = await response.json();
+          trailer = data.results.find(
+            video => video.site === 'YouTube' && 
+                    (video.type === 'Trailer' || video.type === 'Teaser')
+          );
+        }
       }
 
+      if (trailer) {
+        const trailerUrl = `https://www.youtube.com/watch?v=${trailer.key}`;
+        console.log('Trailer trouvé:', trailerUrl); // Debug log
+        return trailerUrl;
+      }
+
+      console.log('Aucune bande-annonce trouvée pour:', id, type); // Debug log
       return undefined;
     } catch (error) {
       console.error('Erreur lors de la récupération de la bande-annonce:', error);
@@ -592,6 +688,64 @@ class TMDBService {
   async getGenres(type: 'movie' | 'tv' = 'movie'): Promise<TMDBGenre[]> {
     return type === 'movie' ? this.genresCache.movies : this.genresCache.tv;
   }
+
+  // Récupérer les saisons d'une série
+  async getSeriesSeasons(seriesId: number): Promise<Season[]> {
+    try {
+      const response = await fetch(
+        `${TMDB_API_BASE_URL}/tv/${seriesId}?api_key=${this.apiKey}&language=fr-FR`
+      );
+
+      if (!response.ok) {
+        throw new Error(`Erreur API TMDB: ${response.status}`);
+      }
+
+      const data = await response.json();
+      
+      return data.seasons?.map((season: TMDBSeason) => ({
+        id: `season-${season.id}`,
+        name: season.name,
+        seasonNumber: season.season_number,
+        episodeCount: season.episode_count,
+        airDate: season.air_date || '',
+        poster: this.getFullImageUrl(season.poster_path, 'poster'),
+        overview: season.overview || ''
+      })) || [];
+    } catch (error) {
+      console.error('Erreur lors de la récupération des saisons:', error);
+      return [];
+    }
+  }
+
+  // Récupérer les épisodes d'une saison
+  async getSeasonEpisodes(seriesId: number, seasonNumber: number): Promise<Episode[]> {
+    try {
+      const response = await fetch(
+        `${TMDB_API_BASE_URL}/tv/${seriesId}/season/${seasonNumber}?api_key=${this.apiKey}&language=fr-FR`
+      );
+
+      if (!response.ok) {
+        throw new Error(`Erreur API TMDB: ${response.status}`);
+      }
+
+      const data: TMDBSeasonDetails = await response.json();
+      
+      return data.episodes?.map((episode: TMDBEpisode) => ({
+        id: `episode-${episode.id}`,
+        title: episode.name,
+        description: episode.overview || 'Aucune description disponible.',
+        episodeNumber: episode.episode_number,
+        seasonNumber: episode.season_number,
+        duration: episode.runtime,
+        airDate: episode.air_date || '',
+        rating: Math.round(episode.vote_average * 10) / 10,
+        thumbnail: this.getFullImageUrl(episode.still_path, 'backdrop')
+      })) || [];
+    } catch (error) {
+      console.error('Erreur lors de la récupération des épisodes:', error);
+      return [];
+    }
+  }
 }
 
 // Instance singleton du service TMDB
@@ -609,6 +763,22 @@ export const searchContent = (query: string, page?: number) => tmdbService.searc
 export const getContentDetails = (id: number, type: 'movie' | 'tv') => tmdbService.getContentDetails(id, type);
 export const getTrendingContent = (timeWindow?: 'day' | 'week', page?: number) => 
   tmdbService.getTrendingContent(timeWindow, page);
+
+// Exporter les nouvelles fonctions pour les épisodes et saisons
+export const getSeriesSeasons = (seriesId: number) => tmdbService.getSeriesSeasons(seriesId);
+export const getSeasonEpisodes = (seriesId: number, seasonNumber: number) => 
+  tmdbService.getSeasonEpisodes(seriesId, seasonNumber);
+
+// Obtenir le contenu vedette pour le hero banner
+export const getFeaturedContent = async (): Promise<ContentItem | null> => {
+  try {
+    const trending = await getTrendingContent('week');
+    return trending.length > 0 ? trending[0] : null;
+  } catch (error) {
+    console.error('Erreur lors de la récupération du contenu vedette:', error);
+    return null;
+  }
+};
 
 // Fonction pour obtenir du contenu par genre (par nom)
 export const getContentByGenre = async (genreName: string): Promise<ContentItem[]> => {
@@ -636,17 +806,6 @@ export const getContentByGenre = async (genreName: string): Promise<ContentItem[
   } catch (error) {
     console.error('Erreur lors de la récupération du contenu par genre:', error);
     return [];
-  }
-};
-
-// Obtenir le contenu vedette pour le hero banner
-export const getFeaturedContent = async (): Promise<ContentItem | null> => {
-  try {
-    const trending = await getTrendingContent('week');
-    return trending.length > 0 ? trending[0] : null;
-  } catch (error) {
-    console.error('Erreur lors de la récupération du contenu vedette:', error);
-    return null;
   }
 };
 

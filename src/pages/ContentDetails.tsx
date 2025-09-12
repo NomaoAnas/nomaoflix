@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -8,7 +7,7 @@ import Footer from '@/components/Footer';
 import ContentRow from '@/components/ContentRow';
 import VideoPlayer from '@/components/VideoPlayer';
 import { Play, Plus, Star, X, Film } from 'lucide-react';
-import { ContentItem, tmdbService, getContentByGenre } from '@/services/tmdbService';
+import { ContentItem, tmdbService, getContentByGenre, getSeasonEpisodes, Episode, Season } from '@/services/tmdbService';
 import TrailerModal from '@/components/TrailerModal';
 
 // Vidéo d'exemple avec Big Buck Bunny (Creative Commons)
@@ -55,7 +54,7 @@ const mockEpisodes = [
 
 const ContentDetails = () => {
   const { type, id } = useParams<{ type: string; id: string }>();
-  const [content, setContent] = useState<any>(null);
+  const [content, setContent] = useState<ContentItem | null>(null);
   const [relatedContent, setRelatedContent] = useState<any[]>([]);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isPremiumUser, setIsPremiumUser] = useState(false);
@@ -65,6 +64,9 @@ const ContentDetails = () => {
   const [userRating, setUserRating] = useState(0);
   const [showTrailer, setShowTrailer] = useState(false);
   const [currentEpisode, setCurrentEpisode] = useState("ep1");
+  const [selectedSeason, setSelectedSeason] = useState(1);
+  const [seasonEpisodes, setSeasonEpisodes] = useState<Episode[]>([]);
+  const [loadingEpisodes, setLoadingEpisodes] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
   
@@ -159,7 +161,39 @@ const ContentDetails = () => {
 
     loadContentDetails();
   }, [id, type, navigate, toast]);
-  
+
+  // Charger les épisodes d'une saison pour les séries
+  const loadSeasonEpisodes = async (tmdbId: number, seasonNumber: number) => {
+    if (!content || content.type !== 'series') return;
+    
+    setLoadingEpisodes(true);
+    try {
+      const episodes = await getSeasonEpisodes(tmdbId, seasonNumber);
+      setSeasonEpisodes(episodes);
+      
+      // Définir le premier épisode comme épisode actuel si ce n'est pas déjà fait
+      if (episodes.length > 0 && !currentEpisode) {
+        setCurrentEpisode(episodes[0].id);
+      }
+    } catch (error) {
+      console.error('Erreur lors du chargement des épisodes:', error);
+      toast({
+        title: "Erreur de chargement",
+        description: "Impossible de charger les épisodes de cette saison.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoadingEpisodes(false);
+    }
+  };
+
+  // Effet pour charger les épisodes quand le contenu ou la saison sélectionnée change
+  useEffect(() => {
+    if (content && content.type === 'series' && content.tmdbId) {
+      loadSeasonEpisodes(content.tmdbId, selectedSeason);
+    }
+  }, [content, selectedSeason]);
+
   const handlePlayContent = () => {
     if (!isAuthenticated) {
       toast({
@@ -179,7 +213,9 @@ const ContentDetails = () => {
   };
 
   const handlePlayTrailer = () => {
-    if (content.trailerUrl) {
+    console.log('Trailer URL:', content?.trailerUrl); // Debug log
+    
+    if (content?.trailerUrl) {
       setShowTrailer(true);
     } else {
       toast({
@@ -436,43 +472,79 @@ const ContentDetails = () => {
                   </div>
                   
                   {/* Episodes section for series */}
-                  {content.type === 'series' && (
+                  {content.type === 'series' && content.seasonsData && (
                     <div>
                       <h3 className="text-xl text-white font-medium mb-3">Épisodes</h3>
                       <div className="bg-netflux-dark/50 rounded-lg p-4">
                         <div className="mb-4">
-                          <select className="bg-netflux-dark text-white rounded-md border-netflux-gray/30 focus:border-netflux-red focus:ring-netflux-red p-2">
-                            {Array.from({ length: content.seasons }, (_, i) => (
-                              <option key={i} value={`season-${i + 1}`}>
-                                Saison {i + 1}
+                          <select 
+                            value={selectedSeason}
+                            onChange={(e) => setSelectedSeason(Number(e.target.value))}
+                            className="bg-netflux-dark text-white rounded-md border-netflux-gray/30 focus:border-netflux-red focus:ring-netflux-red p-2"
+                          >
+                            {content.seasonsData.map((season) => (
+                              <option key={season.id} value={season.seasonNumber}>
+                                {season.name} ({season.episodeCount} épisodes)
                               </option>
                             ))}
                           </select>
                         </div>
                         
-                        <div className="space-y-2">
-                          {/* Mock episodes */}
-                          {Array.from({ length: 5 }, (_, i) => (
-                            <div 
-                              key={i} 
-                              className="flex p-3 hover:bg-netflux-dark rounded-lg transition-colors cursor-pointer"
-                              onClick={handlePlayContent}
-                            >
-                              <div className="w-16 mr-4 aspect-video bg-netflux-gray/20 rounded flex items-center justify-center">
-                                <span className="text-white">{i + 1}</span>
+                        {loadingEpisodes ? (
+                          <div className="text-center py-8">
+                            <div className="inline-block animate-spin rounded-full h-6 w-6 border-b-2 border-white"></div>
+                            <p className="mt-2 text-gray-400">Chargement des épisodes...</p>
+                          </div>
+                        ) : (
+                          <div className="space-y-2">
+                            {seasonEpisodes.map((episode, index) => (
+                              <div 
+                                key={episode.id}
+                                className={`flex items-start gap-3 p-3 rounded-md cursor-pointer transition-colors ${
+                                  currentEpisode === episode.id ? 'bg-netflux-red/20' : 'hover:bg-netflux-gray/20'
+                                }`}
+                                onClick={() => setCurrentEpisode(episode.id)}
+                              >
+                                <div className="flex-shrink-0">
+                                  <img
+                                    src={episode.thumbnail}
+                                    alt={episode.title}
+                                    className="w-16 h-9 object-cover rounded"
+                                    onError={(e) => {
+                                      (e.target as HTMLImageElement).src = 'https://via.placeholder.com/160x90?text=Épisode';
+                                    }}
+                                  />
+                                </div>
+                                <div className="flex-1">
+                                  <div className="flex justify-between items-start">
+                                    <div>
+                                      <h4 className="text-white font-medium">
+                                        {episode.episodeNumber}. {episode.title}
+                                      </h4>
+                                      {episode.rating > 0 && (
+                                        <div className="flex items-center gap-1 mt-1">
+                                          <Star className="h-3 w-3 fill-yellow-500 text-yellow-500" />
+                                          <span className="text-yellow-500 text-xs">{episode.rating}</span>
+                                        </div>
+                                      )}
+                                    </div>
+                                    {episode.duration && (
+                                      <span className="text-netflux-gray text-sm">{episode.duration}min</span>
+                                    )}
+                                  </div>
+                                  <p className="text-netflux-gray text-sm line-clamp-2 mt-1">
+                                    {episode.description}
+                                  </p>
+                                  {episode.airDate && (
+                                    <p className="text-netflux-gray text-xs mt-1">
+                                      Diffusé le {new Date(episode.airDate).toLocaleDateString('fr-FR')}
+                                    </p>
+                                  )}
+                                </div>
                               </div>
-                              <div className="flex-1">
-                                <h5 className="text-white font-medium">Épisode {i + 1}</h5>
-                                <p className="text-netflux-gray text-sm line-clamp-2">
-                                  Description de l'épisode {i + 1}. Intrigue captivante qui vous fera rester sur le bord de votre siège.
-                                </p>
-                              </div>
-                              <div className="ml-3 text-netflux-gray text-sm">
-                                50min
-                              </div>
-                            </div>
-                          ))}
-                        </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </div>
                   )}

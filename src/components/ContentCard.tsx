@@ -48,8 +48,14 @@ const ContentCard = ({
     });
   };
 
+  const getContentUrl = () => {
+    // Générer l'URL appropriée basée sur le type de contenu
+    const routeType = type === 'movie' ? 'film' : 'serie';
+    return `/${routeType}/${id}`;
+  };
+
   return (
-    <Link to={`/${type}/${id}`}>
+    <Link to={getContentUrl()}>
       <div className="content-card group">
         <div className="relative overflow-hidden">
           {/* Image thumbnail */}
