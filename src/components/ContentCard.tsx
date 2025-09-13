@@ -56,42 +56,43 @@ const ContentCard = ({
 
   return (
     <Link to={getContentUrl()}>
-      <div className="content-card group">
-        <div className="relative overflow-hidden">
+      <div className="content-card group w-full">
+        <div className="relative overflow-hidden rounded-lg">
           {/* Image thumbnail */}
           <img 
             src={image} 
             alt={title}
-            className="w-full aspect-[2/3] object-cover object-center"
+            className="w-full aspect-[2/3] sm:aspect-[3/4] object-cover object-center transition-transform duration-300 group-hover:scale-110"
             loading="lazy"
           />
           
           {/* Premium badge */}
           {isPremium && (
-            <div className="premium-badge">PREMIUM</div>
+            <div className="premium-badge text-xs sm:text-sm">PREMIUM</div>
           )}
           
           {/* Overlay with info */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-3">
-            <h3 className="text-white font-medium truncate">{title}</h3>
+          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-2 sm:p-3">
+            <h3 className="text-white font-medium truncate text-sm sm:text-base">{title}</h3>
             
             <div className="flex justify-between items-center mt-2">
               <Button 
                 size="sm" 
                 variant="ghost" 
-                className="text-white hover:bg-white/20 px-2 py-0"
+                className="text-white hover:bg-white/20 px-1 sm:px-2 py-0 text-xs sm:text-sm"
               >
                 <Play className="h-3 w-3 mr-1" />
-                Voir
+                <span className="hidden sm:inline">Voir</span>
+                <span className="sm:hidden">▶</span>
               </Button>
               
               <Button 
                 size="icon"
                 variant="ghost" 
-                className="text-white hover:bg-white/20 h-7 w-7"
+                className="text-white hover:bg-white/20 h-6 w-6 sm:h-7 sm:w-7"
                 onClick={handleAddToList}
               >
-                <Plus className={`h-4 w-4 ${inMyList ? 'text-netflux-red' : 'text-white'}`} />
+                <Plus className={`h-3 w-3 sm:h-4 sm:w-4 ${inMyList ? 'text-netflux-red' : 'text-white'}`} />
               </Button>
             </div>
           </div>

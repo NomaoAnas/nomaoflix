@@ -108,7 +108,7 @@ const Index = () => {
     <div className="flex flex-col min-h-screen">
       <Navbar />
       
-      <main className="flex-grow pt-16">
+      <main className="flex-grow pt-12 sm:pt-16">
         {/* Hero Banner */}
         {featuredContent && (
           <HeroBanner 
@@ -125,7 +125,7 @@ const Index = () => {
         )}
         
         {/* Content sections */}
-        <div className="pb-12">
+        <div className="pb-8 sm:pb-12">
           {isAuthenticated && userListContent.length > 0 && (
             <ContentRow 
               title="Ma Liste" 

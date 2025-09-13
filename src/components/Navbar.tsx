@@ -2,11 +2,13 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Search, User, Menu } from 'lucide-react';
+import { Search, User, Menu, X } from 'lucide-react';
+import SearchBar from './SearchBar';
 
 const Navbar = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isPremium, setIsPremium] = useState(false);
 
@@ -38,6 +40,12 @@ const Navbar = () => {
 
   const toggleMobileMenu = () => {
     setIsMobileMenuOpen(!isMobileMenuOpen);
+    setIsSearchOpen(false); // Fermer la recherche quand on ouvre le menu mobile
+  };
+
+  const toggleSearch = () => {
+    setIsSearchOpen(!isSearchOpen);
+    setIsMobileMenuOpen(false); // Fermer le menu mobile quand on ouvre la recherche
   };
 
   return (
@@ -72,12 +80,21 @@ const Navbar = () => {
           </div>
 
           <div className="flex items-center space-x-4">
-            <div className="hidden sm:flex">
-              <Link to="/search">
-                <Button variant="ghost" size="icon" className="text-white hover:text-netflux-light">
-                  <Search className="h-5 w-5" />
-                </Button>
-              </Link>
+            {/* Barre de recherche pour desktop */}
+            <div className="hidden lg:block">
+              <SearchBar />
+            </div>
+            
+            {/* Bouton de recherche pour mobile/tablet */}
+            <div className="lg:hidden">
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="text-white hover:text-netflux-light"
+                onClick={toggleSearch}
+              >
+                {isSearchOpen ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
+              </Button>
             </div>
             
             {isAuthenticated ? (
@@ -118,6 +135,16 @@ const Navbar = () => {
             </Button>
           </div>
         </div>
+        
+        {/* Barre de recherche mobile */}
+        {isSearchOpen && (
+          <div className="lg:hidden mt-4 bg-netflux-dark/95 rounded-md p-4 animate-fade-in">
+            <SearchBar 
+              onClose={() => setIsSearchOpen(false)} 
+              isMobile={true}
+            />
+          </div>
+        )}
         
         {/* Mobile menu */}
         {isMobileMenuOpen && (

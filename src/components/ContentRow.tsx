@@ -62,45 +62,57 @@ const ContentRow = ({
   };
 
   // Show only a limited number on mobile, more on larger screens
-  const displayItems = items.slice(0, 20);
-  const itemWidth = layout === 'wide' ? "w-[220px]" : "w-[180px]";
+  const getItemsToShow = () => {
+    if (typeof window === 'undefined') return items.slice(0, 20);
+    const screenWidth = window.innerWidth;
+    if (screenWidth < 640) return items.slice(0, 8); // mobile
+    if (screenWidth < 768) return items.slice(0, 10); // tablet
+    if (screenWidth < 1024) return items.slice(0, 15); // small desktop
+    return items.slice(0, 20); // large desktop
+  };
+  
+  const displayItems = getItemsToShow();
+  const itemWidth = layout === 'wide' ? 
+    "w-28 sm:w-32 md:w-40 lg:w-48 xl:w-56" : 
+    "w-24 sm:w-28 md:w-32 lg:w-36 xl:w-40";
 
   return (
     <div className="py-6">
-      <div className={`container mx-auto px-4 ${layout === 'wide' ? '2xl:max-w-none' : ''}`}>
-        <div className="flex justify-between items-center mb-4">
-          <h2 className="text-xl md:text-2xl font-medium text-white">{title}</h2>
+      <div className={`container mx-auto px-2 sm:px-4 ${layout === 'wide' ? '2xl:max-w-none' : ''}`}>
+        <div className="flex justify-between items-center mb-3 sm:mb-4">
+          <h2 className="text-lg sm:text-xl md:text-2xl font-medium text-white">{title}</h2>
           {seeAllLink && (
-            <Button variant="link" className="text-netflux-light hover:text-white">
-              Voir tout
+            <Button variant="link" className="text-netflux-light hover:text-white text-sm sm:text-base">
+              <span className="hidden sm:inline">Voir tout</span>
+              <span className="sm:hidden">Voir +</span>
             </Button>
           )}
         </div>
         
         <div className="relative group">
-          {/* Scroll Buttons */}
+          {/* Scroll Buttons - cachés sur mobile */}
           <Button
             variant="ghost"
             size="icon"
-            className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-black/50 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200 hover:bg-black/70"
+            className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-black/50 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200 hover:bg-black/70 hidden sm:flex"
             onClick={() => scroll('left')}
           >
-            <ChevronLeft className="h-6 w-6" />
+            <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5 md:h-6 md:w-6" />
           </Button>
           
           <Button
             variant="ghost"
             size="icon"
-            className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-black/50 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200 hover:bg-black/70"
+            className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-black/50 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-200 hover:bg-black/70 hidden sm:flex"
             onClick={() => scroll('right')}
           >
-            <ChevronRight className="h-6 w-6" />
+            <ChevronRight className="h-4 w-4 sm:h-5 sm:w-5 md:h-6 md:w-6" />
           </Button>
           
           {/* Scrolling Container */}
           <div 
             ref={containerRef}
-            className="flex overflow-x-auto overflow-y-hidden pb-2 scrollbar-hide gap-3 scroll-smooth"
+            className="flex overflow-x-auto overflow-y-hidden pb-2 scrollbar-hide gap-2 sm:gap-3 scroll-smooth"
             style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
           >
             {displayItems.map((item) => (
