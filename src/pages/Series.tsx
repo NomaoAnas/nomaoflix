@@ -1,247 +1,309 @@
-import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import ContentRow from '../components/ContentRow';
-import { ContentItem } from '../services/tmdbService';
-import { tmdbService } from '../services/tmdbService';
-import { Button } from '../components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
-import { Badge } from '../components/ui/badge';
-import { Tv, TrendingUp, Star, Calendar, Filter } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import Navbar from '@/components/Navbar'
+import ContentRow from '@/components/ContentRow';
+import { 
+  getPopularTVShows,
+  getTopRatedTVShows,
+  getTrendingContent,
+  getContentByGenre,
+  searchContent,
+  ContentItem 
+} from '@/services/tmdbService';
+import { mockUser } from '@/services/mockData';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Input } from '@/components/ui/input';
+import { Search } from 'lucide-react';
 
-const Series: React.FC = () => {
+const Series = () => {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isPremium, setIsPremium] = useState(false);
+  const [userList, setUserList] = useState<string[]>([]);
+  const [userRatings, setUserRatings] = useState<{[key: string]: number}>({});
+  
+  // États pour les données TMDB
   const [popularSeries, setPopularSeries] = useState<ContentItem[]>([]);
-  const [trendingSeries, setTrendingSeries] = useState<ContentItem[]>([]);
   const [topRatedSeries, setTopRatedSeries] = useState<ContentItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [filterGenre, setFilterGenre] = useState<string>('all');
-  const [sortBy, setSortBy] = useState<'popularity' | 'rating' | 'date'>('popularity');
-  const [availableGenres, setAvailableGenres] = useState<string[]>([]);
-
+  const [trendingSeries, setTrendingSeries] = useState<ContentItem[]>([]);
+  const [actionSeries, setActionSeries] = useState<ContentItem[]>([]);
+  const [dramaSeries, setDramaSeries] = useState<ContentItem[]>([]);
+  const [comedySeries, setComedySeries] = useState<ContentItem[]>([]);
+  const [searchResults, setSearchResults] = useState<ContentItem[]>([]);
+  
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSearching, setIsSearching] = useState(false);
+  
+  // Simulating authentication check
   useEffect(() => {
-    loadSeriesData();
+    const checkAuth = () => {
+      const authStatus = localStorage.getItem('isAuthenticated') === 'true';
+      const premiumStatus = localStorage.getItem('isPremium') === 'true';
+      setIsAuthenticated(authStatus);
+      setIsPremium(premiumStatus);
+      
+      if (authStatus) {
+        setUserList(mockUser.myList);
+        setUserRatings(mockUser.ratings);
+      }
+    };
+    
+    checkAuth();
   }, []);
 
-  const loadSeriesData = async () => {
-    try {
-      setLoading(true);
-      const [popular, trending, topRated] = await Promise.all([
-        tmdbService.getPopularTVShows(1),
-        tmdbService.getTrendingContent('week'),
-        tmdbService.getTopRatedTVShows(1)
-      ]);
+  // Charger les données TMDB
+  useEffect(() => {
+    const loadSeries = async () => {
+      setIsLoading(true);
+      try {
+        const [
+          popular,
+          topRated,
+          trending,
+          action,
+          drama,
+          comedy
+        ] = await Promise.all([
+          getPopularTVShows(1),
+          getTopRatedTVShows(1),
+          getTrendingContent('week'),
+          getContentByGenre('Action'),
+          getContentByGenre('Drame'),
+          getContentByGenre('Comédie')
+        ]);
 
-      setPopularSeries(popular.slice(0, 12));
-      setTrendingSeries(trending.filter(item => item.type === 'series').slice(0, 12));
-      setTopRatedSeries(topRated.slice(0, 12));
+        setPopularSeries(popular);
+        setTopRatedSeries(topRated);
+        setTrendingSeries(trending.filter(item => item.type === 'series').slice(0, 12));
+        setActionSeries(action.filter(item => item.type === 'series').slice(0, 12));
+        setDramaSeries(drama.filter(item => item.type === 'series').slice(0, 12));
+        setComedySeries(comedy.filter(item => item.type === 'series').slice(0, 12));
+      } catch (error) {
+        console.error('Erreur lors du chargement des séries:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
 
-      // Extraire les genres disponibles
-      const allSeries = [...popular, ...trending, ...topRated];
-      const genres = new Set<string>();
-      allSeries.forEach(series => {
-        series.genres.forEach(genre => genres.add(genre));
-      });
-      setAvailableGenres(Array.from(genres));
+    loadSeries();
+  }, []);
 
-    } catch (error) {
-      console.error('Erreur lors du chargement des séries:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  // Gestion de la recherche
+  useEffect(() => {
+    const performSearch = async () => {
+      if (searchQuery.trim()) {
+        setIsSearching(true);
+        try {
+          const results = await searchContent(searchQuery);
+          // Filtrer uniquement les séries
+          setSearchResults(results.filter(item => item.type === 'series'));
+        } catch (error) {
+          console.error('Erreur lors de la recherche:', error);
+          setSearchResults([]);
+        } finally {
+          setIsSearching(false);
+        }
+      } else {
+        setSearchResults([]);
+      }
+    };
 
-  const filterAndSortSeries = (series: ContentItem[]) => {
-    let filtered = [...series];
+    const timeoutId = setTimeout(performSearch, 500); // Debounce
+    return () => clearTimeout(timeoutId);
+  }, [searchQuery]);
 
-    // Filtrer par genre
-    if (filterGenre !== 'all') {
-      filtered = filtered.filter(series => series.genres.includes(filterGenre));
-    }
-
-    // Trier
-    switch (sortBy) {
-      case 'rating':
-        filtered.sort((a, b) => b.rating - a.rating);
-        break;
-      case 'date':
-        filtered.sort((a, b) => new Date(b.releaseDate).getTime() - new Date(a.releaseDate).getTime());
-        break;
-      case 'popularity':
-      default:
-        filtered.sort((a, b) => b.popularity - a.popularity);
-        break;
-    }
-
-    return filtered;
-  };
-
-  if (loading) {
+  if (isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 text-white">
-        <div className="container mx-auto px-4 py-8">
-          <div className="text-center py-20">
-            <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-white mb-4"></div>
-            <h2 className="text-2xl font-semibold mb-2">Chargement des séries...</h2>
-            <p className="text-gray-400">Récupération du contenu depuis TMDB</p>
+      <div className="flex flex-col min-h-screen">
+        <Navbar />
+        <main className="flex-grow pt-16 flex items-center justify-center">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-netflux-red mx-auto mb-4"></div>
+            <p className="text-white text-xl">Chargement des séries...</p>
           </div>
-        </div>
+        </main>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 text-white">
-      <div className="container mx-auto px-4 py-8">
-        {/* En-tête */}
-        <div className="text-center mb-8">
-          <div className="flex justify-center items-center gap-3 mb-4">
-            <Tv className="h-8 w-8 text-purple-400" />
-            <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
-              Séries TV
-            </h1>
-          </div>
-          <p className="text-gray-300 max-w-2xl mx-auto">
-            Découvrez les meilleures séries TV, des plus populaires aux dernières sorties
+    <div className="flex flex-col min-h-screen">
+      <Navbar />
+      
+      <main className="flex-grow pt-16">
+        <div className="container mx-auto px-4 pt-8 2xl:max-w-none">
+          <h1 className="text-3xl md:text-4xl font-bold text-white mb-2">Séries</h1>
+          <p className="text-netflux-gray mb-4">
+            Découvrez notre collection de séries pour tous les goûts
           </p>
-        </div>
-
-        {/* Filtres et tri */}
-        <div className="mb-8 p-4 bg-white/5 rounded-lg backdrop-blur-sm">
-          <div className="flex flex-wrap gap-4 items-center justify-between">
-            <div className="flex flex-wrap gap-4 items-center">
-              {/* Filtre par genre */}
-              <div className="flex items-center gap-2">
-                <Filter className="h-4 w-4 text-gray-400" />
-                <span className="text-sm font-medium">Genre:</span>
-                <Select value={filterGenre} onValueChange={setFilterGenre}>
-                  <SelectTrigger className="w-40 bg-white/10 border-white/20 text-white">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Tous les genres</SelectItem>
-                    {availableGenres.map((genre) => (
-                      <SelectItem key={genre} value={genre}>
-                        {genre}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {/* Tri */}
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-medium">Trier par:</span>
-                <Select value={sortBy} onValueChange={(value: 'popularity' | 'rating' | 'date') => setSortBy(value)}>
-                  <SelectTrigger className="w-36 bg-white/10 border-white/20 text-white">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="popularity">Popularité</SelectItem>
-                    <SelectItem value="rating">Note</SelectItem>
-                    <SelectItem value="date">Date de sortie</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+          
+          {/* Barre de recherche */}
+          <div className="mb-6">
+            <div className="relative">
+              <Input
+                type="text"
+                placeholder="Rechercher une série par titre, genre..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="bg-netflux-dark/80 border-netflux-dark text-white py-2 pl-4 pr-12 rounded-lg"
+              />
+              <Search className="absolute right-4 top-1/2 transform -translate-y-1/2 text-netflux-gray" size={18} />
+              {isSearching && (
+                <div className="absolute right-12 top-1/2 transform -translate-y-1/2">
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-netflux-red"></div>
+                </div>
+              )}
             </div>
-
-            {/* Indicateurs actifs */}
-            {filterGenre !== 'all' && (
-              <Badge variant="secondary" className="bg-purple-500/20 text-purple-300">
-                {filterGenre}
-              </Badge>
-            )}
           </div>
-        </div>
-
-        {/* Sections de contenu */}
-        <div className="space-y-8">
-          {/* Tendances de la semaine */}
-          <ContentRow
-            title="🔥 Tendances de la Semaine"
-            items={filterAndSortSeries(trendingSeries).slice(0, 10).map(series => ({
-              id: series.id,
-              title: series.title,
-              image: series.posterImage,
-              type: series.type,
-              isPremium: series.isPremium,
-              trailerUrl: series.trailerUrl
-            }))}
-            seeAllLink="/search?q=trending+series"
-          />
-
-          {/* Séries populaires */}
-          <ContentRow
-            title="⭐ Séries Populaires"
-            items={filterAndSortSeries(popularSeries).slice(0, 10).map(series => ({
-              id: series.id,
-              title: series.title,
-              image: series.posterImage,
-              type: series.type,
-              isPremium: series.isPremium,
-              trailerUrl: series.trailerUrl
-            }))}
-            seeAllLink="/search?q=popular+series"
-          />
-
-          {/* Mieux notées */}
-          <ContentRow
-            title="🏆 Mieux Notées"
-            items={filterAndSortSeries(topRatedSeries).slice(0, 10).map(series => ({
-              id: series.id,
-              title: series.title,
-              image: series.posterImage,
-              type: series.type,
-              isPremium: series.isPremium,
-              trailerUrl: series.trailerUrl
-            }))}
-            seeAllLink="/search?q=top+rated+series"
-          />
-        </div>
-
-        {/* Statistiques */}
-        <div className="mt-12 grid grid-cols-1 md:grid-cols-4 gap-6">
-          <div className="text-center p-6 bg-white/5 rounded-lg backdrop-blur-sm">
-            <div className="text-3xl font-bold text-purple-400 mb-2">
-              {popularSeries.length}+
+          
+          {/* Résultats de recherche */}
+          {searchQuery && searchResults.length > 0 && (
+            <div className="mb-8">
+              <ContentRow
+                title={`Résultats de recherche pour "${searchQuery}" (${searchResults.length})`}
+                items={searchResults.map(series => ({
+                  id: series.id,
+                  title: series.title,
+                  image: series.posterImage,
+                  type: series.type,
+                  isPremium: series.isPremium,
+                  trailerUrl: series.trailerUrl
+                }))}
+                isAuthenticated={isAuthenticated}
+                userList={userList}
+                userRatings={userRatings}
+                layout="wide"
+              />
             </div>
-            <div className="text-sm text-gray-400">Séries Populaires</div>
-          </div>
-          <div className="text-center p-6 bg-white/5 rounded-lg backdrop-blur-sm">
-            <div className="text-3xl font-bold text-blue-400 mb-2">
-              {trendingSeries.length}+
+          )}
+          
+          {/* Message si aucun résultat */}
+          {searchQuery && searchResults.length === 0 && !isSearching && (
+            <div className="text-center py-8">
+              <p className="text-netflux-gray">Aucune série trouvée pour "{searchQuery}"</p>
             </div>
-            <div className="text-sm text-gray-400">Tendances</div>
-          </div>
-          <div className="text-center p-6 bg-white/5 rounded-lg backdrop-blur-sm">
-            <div className="text-3xl font-bold text-green-400 mb-2">
-              {topRatedSeries.length}+
-            </div>
-            <div className="text-sm text-gray-400">Mieux Notées</div>
-          </div>
-          <div className="text-center p-6 bg-white/5 rounded-lg backdrop-blur-sm">
-            <div className="text-3xl font-bold text-yellow-400 mb-2">
-              {availableGenres.length}+
-            </div>
-            <div className="text-sm text-gray-400">Genres Disponibles</div>
-          </div>
+          )}
+          
+          {/* Contenu principal affiché seulement s'il n'y a pas de recherche */}
+          {!searchQuery && (
+            <>
+              <Tabs defaultValue="populaire" className="mb-8">
+                <TabsList className="bg-netflux-dark/50">
+                  <TabsTrigger value="populaire">Populaire</TabsTrigger>
+                  <TabsTrigger value="tendances">Tendances</TabsTrigger>
+                  <TabsTrigger value="topnotes">Les mieux notés</TabsTrigger>
+                </TabsList>
+                <TabsContent value="populaire" className="pt-6">
+                  <ContentRow
+                    title="Séries populaires"
+                    items={popularSeries.map(series => ({
+                      id: series.id,
+                      title: series.title,
+                      image: series.posterImage,
+                      type: series.type,
+                      isPremium: series.isPremium,
+                      trailerUrl: series.trailerUrl
+                    }))}
+                    isAuthenticated={isAuthenticated}
+                    userList={userList}
+                    userRatings={userRatings}
+                    layout="wide"
+                  />
+                </TabsContent>
+                <TabsContent value="tendances" className="pt-6">
+                  <ContentRow
+                    title="Séries tendances"
+                    items={trendingSeries.map(series => ({
+                      id: series.id,
+                      title: series.title,
+                      image: series.posterImage,
+                      type: series.type,
+                      isPremium: series.isPremium,
+                      trailerUrl: series.trailerUrl
+                    }))}
+                    isAuthenticated={isAuthenticated}
+                    userList={userList}
+                    userRatings={userRatings}
+                    layout="wide"
+                  />
+                </TabsContent>
+                <TabsContent value="topnotes" className="pt-6">
+                  <ContentRow
+                    title="Séries les mieux notées"
+                    items={topRatedSeries.map(series => ({
+                      id: series.id,
+                      title: series.title,
+                      image: series.posterImage,
+                      type: series.type,
+                      isPremium: series.isPremium,
+                      trailerUrl: series.trailerUrl
+                    }))}
+                    isAuthenticated={isAuthenticated}
+                    userList={userList}
+                    userRatings={userRatings}
+                    layout="wide"
+                  />
+                </TabsContent>
+              </Tabs>
+              
+              {actionSeries.length > 0 && (
+                <ContentRow
+                  title="Séries d'action"
+                  items={actionSeries.map(series => ({
+                    id: series.id,
+                    title: series.title,
+                    image: series.posterImage,
+                    type: series.type,
+                    isPremium: series.isPremium,
+                    trailerUrl: series.trailerUrl
+                  }))}
+                  isAuthenticated={isAuthenticated}
+                  userList={userList}
+                  userRatings={userRatings}
+                  layout="wide"
+                />
+              )}
+              
+              {dramaSeries.length > 0 && (
+                <ContentRow
+                  title="Drames"
+                  items={dramaSeries.map(series => ({
+                    id: series.id,
+                    title: series.title,
+                    image: series.posterImage,
+                    type: series.type,
+                    isPremium: series.isPremium,
+                    trailerUrl: series.trailerUrl
+                  }))}
+                  isAuthenticated={isAuthenticated}
+                  userList={userList}
+                  userRatings={userRatings}
+                  layout="wide"
+                />
+              )}
+              
+              {comedySeries.length > 0 && (
+                <ContentRow
+                  title="Comédies"
+                  items={comedySeries.map(series => ({
+                    id: series.id,
+                    title: series.title,
+                    image: series.posterImage,
+                    type: series.type,
+                    isPremium: series.isPremium,
+                    trailerUrl: series.trailerUrl
+                  }))}
+                  isAuthenticated={isAuthenticated}
+                  userList={userList}
+                  userRatings={userRatings}
+                  layout="wide"
+                />
+              )}
+            </>
+          )}
         </div>
+      </main>
+      
 
-        {/* Call to action */}
-        <div className="mt-12 text-center">
-          <div className="bg-gradient-to-r from-purple-600 to-blue-600 p-8 rounded-2xl">
-            <h3 className="text-2xl font-bold mb-4">
-              Explorez toutes nos séries
-            </h3>
-            <p className="text-gray-200 mb-6">
-              Utilisez la recherche pour trouver exactement ce que vous cherchez
-            </p>
-            <Link to="/search?q=series">
-              <Button className="bg-white text-purple-600 hover:bg-gray-100">
-                Rechercher des Séries
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </div>
     </div>
   );
 };

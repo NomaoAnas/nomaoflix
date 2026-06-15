@@ -3,7 +3,6 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
 import ContentRow from '@/components/ContentRow';
 import VideoPlayer from '@/components/VideoPlayer';
 import { Play, Plus, Star, X, Film } from 'lucide-react';
@@ -636,7 +635,6 @@ const ContentDetails = () => {
         />
       )}
       
-      {!showPlayer && <Footer />}
     </div>
   );
 };

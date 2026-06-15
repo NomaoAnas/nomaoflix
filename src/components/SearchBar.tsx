@@ -110,22 +110,24 @@ const SearchBar: React.FC<SearchBarProps> = ({ onClose, isMobile = false }) => {
     <div ref={searchRef} className={`relative ${isMobile ? 'w-full' : 'w-64 sm:w-80 lg:w-96'}`}>
       <form onSubmit={handleSubmit} className="relative">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-netflux-gray" />
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-3.5 w-3.5 sm:h-4 sm:w-4 text-netflux-gray" />
           <input
             ref={inputRef}
             type="text"
-            placeholder="Rechercher films, séries..."
+            placeholder="Rechercher..."
             value={searchQuery}
             onChange={handleInputChange}
-            className={`w-full pl-10 sm:pl-12 pr-10 sm:pr-12 py-2 sm:py-3 bg-netflux-dark/80 border border-netflux-gray/30 rounded-full text-white placeholder-netflux-gray ${isMobile ? 'text-sm' : 'text-sm sm:text-base'} focus:outline-none focus:border-netflux-red focus:ring-1 focus:ring-netflux-red/50 transition-all`}
+            className="w-full pl-9 sm:pl-10 pr-8 sm:pr-9 py-1.5 sm:py-2 bg-netflux-dark/80 border border-netflux-gray/30 rounded-full text-white placeholder-netflux-gray text-sm focus:outline-none focus:ring-0 focus:border-netflux-red transition-all"
+            style={{ outline: 'none', boxShadow: 'none' }}
           />
           {searchQuery && (
             <button
               type="button"
               onClick={clearSearch}
-              className="absolute right-3 top-1/2 transform -translate-y-1/2 text-netflux-gray hover:text-white transition-colors"
+              className="absolute right-2 top-1/2 transform -translate-y-1/2 text-netflux-gray hover:text-white transition-colors rounded-full focus:outline-none focus:ring-0"
+              style={{ outline: 'none' }}
             >
-              <X className="h-4 w-4" />
+              <X className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </button>
           )}
         </div>
@@ -135,8 +137,8 @@ const SearchBar: React.FC<SearchBarProps> = ({ onClose, isMobile = false }) => {
       {showResults && (
         <div className="absolute top-full left-0 right-0 mt-2 bg-netflux-dark border border-netflux-gray/30 rounded-lg shadow-xl z-50 max-h-96 overflow-hidden">
           {isLoading ? (
-            <div className="p-4 text-center text-netflux-gray">
-              <div className="inline-block animate-spin rounded-full h-4 w-4 border-b-2 border-netflux-red mr-2"></div>
+            <div className="p-3 text-center text-netflux-gray text-sm">
+              <div className="inline-block animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-netflux-red mr-2"></div>
               Recherche...
             </div>
           ) : searchResults.length > 0 ? (
@@ -146,9 +148,10 @@ const SearchBar: React.FC<SearchBarProps> = ({ onClose, isMobile = false }) => {
                   <button
                     key={item.id}
                     onClick={() => handleResultClick(item)}
-                    className="w-full p-2 sm:p-3 flex items-center space-x-2 sm:space-x-3 hover:bg-netflux-gray/10 transition-colors text-left"
+                    className="w-full p-2 sm:p-2.5 flex items-center space-x-2 sm:space-x-3 hover:bg-netflux-gray/10 transition-colors text-left focus:outline-none focus:ring-0"
+                    style={{ outline: 'none' }}
                   >
-                    <div className="w-10 h-14 sm:w-12 sm:h-18 bg-netflux-gray/20 rounded overflow-hidden flex-shrink-0">
+                    <div className="w-8 h-12 sm:w-10 sm:h-14 bg-netflux-gray/20 rounded overflow-hidden flex-shrink-0">
                       {item.posterImage ? (
                         <img
                           src={item.posterImage}
@@ -162,14 +165,14 @@ const SearchBar: React.FC<SearchBarProps> = ({ onClose, isMobile = false }) => {
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <h4 className="text-white font-medium truncate text-sm sm:text-base">{item.title}</h4>
-                      <p className="text-netflux-gray text-xs sm:text-sm capitalize">
+                      <h4 className="text-white font-medium truncate text-sm">{item.title}</h4>
+                      <p className="text-netflux-gray text-xs capitalize">
                         {item.type === 'movie' ? 'Film' : 'Série'}
                         {item.releaseDate && ` • ${new Date(item.releaseDate).getFullYear()}`}
                       </p>
                     </div>
                     {item.isPremium && (
-                      <span className="bg-netflux-red text-white text-xs px-1 sm:px-2 py-1 rounded">
+                      <span className="bg-netflux-red text-white text-xs px-1.5 py-0.5 rounded">
                         PREMIUM
                       </span>
                     )}
@@ -178,20 +181,21 @@ const SearchBar: React.FC<SearchBarProps> = ({ onClose, isMobile = false }) => {
               </div>
               
               {searchQuery.trim() && (
-                <div className="border-t border-netflux-gray/20 p-2 sm:p-3">
+                <div className="border-t border-netflux-gray/20 p-2 sm:p-2.5">
                   <Button
                     onClick={handleViewAllResults}
                     variant="ghost"
-                    className="w-full text-netflux-red hover:text-white hover:bg-netflux-red/20 text-sm sm:text-base py-2 sm:py-3"
+                    className="w-full text-netflux-red hover:text-white hover:bg-netflux-red/20 text-sm py-1.5 sm:py-2 focus:outline-none focus:ring-0 rounded-full"
+                    style={{ outline: 'none' }}
                   >
-                    <span className="hidden sm:inline">Voir tous les résultats pour "{searchQuery}"</span>
-                    <span className="sm:hidden">Voir tous les résultats</span>
+                    <span className="hidden sm:inline text-xs">Voir tous les résultats pour "{searchQuery}"</span>
+                    <span className="sm:hidden text-xs">Voir tous les résultats</span>
                   </Button>
                 </div>
               )}
             </>
           ) : searchQuery.trim().length > 2 ? (
-            <div className="p-3 sm:p-4 text-center text-netflux-gray text-sm sm:text-base">
+            <div className="p-3 text-center text-netflux-gray text-sm">
               Aucun résultat pour "{searchQuery}"
             </div>
           ) : null}

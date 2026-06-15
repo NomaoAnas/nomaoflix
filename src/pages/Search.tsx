@@ -4,7 +4,6 @@ import { Search as SearchIcon, Filter, X, ChevronDown } from 'lucide-react';
 import ContentRow from '../components/ContentRow';
 import ContentCard from '../components/ContentCard';
 import Navbar from '../components/Navbar';
-import Footer from '../components/Footer';
 import { ContentItem } from '../services/tmdbService';
 import { tmdbService } from '../services/tmdbService';
 import { Button } from '@/components/ui/button';
@@ -586,7 +585,6 @@ const Search: React.FC = () => {
         </div>
       </main>
       
-      <Footer />
     </div>
   );
 };

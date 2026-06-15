@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
+
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Check, Crown, CreditCard } from 'lucide-react';
@@ -247,8 +247,7 @@ const Premium = () => {
           </div>
         )}
       </main>
-      
-      <Footer />
+    
     </div>
   );
 };

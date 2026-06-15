@@ -1,7 +1,5 @@
-
 import React, { useEffect, useState } from 'react';
 import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
 import HeroBanner from '@/components/HeroBanner';
 import ContentRow from '@/components/ContentRow';
 import { 
@@ -89,6 +87,7 @@ const Index = () => {
     loadContent();
   }, [isAuthenticated, userList]);
 
+  // Même chargement que la page Movies
   if (isLoading) {
     return (
       <div className="flex flex-col min-h-screen">
@@ -99,7 +98,6 @@ const Index = () => {
             <p className="text-white text-xl">Chargement du contenu...</p>
           </div>
         </main>
-        <Footer />
       </div>
     );
   }
@@ -249,7 +247,7 @@ const Index = () => {
         </div>
       </main>
       
-      <Footer />
+    
     </div>
   );
 };

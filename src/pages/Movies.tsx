@@ -1,7 +1,6 @@
 
 import React, { useEffect, useState } from 'react';
 import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
 import ContentRow from '@/components/ContentRow';
 import { 
   getPopularMovies, 
@@ -15,7 +14,6 @@ import { mockUser } from '@/services/mockData';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
 import { Search, Filter } from 'lucide-react';
 
 const Movies = () => {
@@ -125,7 +123,6 @@ const Movies = () => {
             <p className="text-white text-xl">Chargement des films...</p>
           </div>
         </main>
-        <Footer />
       </div>
     );
   }
@@ -308,7 +305,7 @@ const Movies = () => {
         </div>
       </main>
       
-      <Footer />
+      
     </div>
   );
 };

@@ -1,8 +1,7 @@
 
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
 import ContentCard from '@/components/ContentCard';
 import { getUserList, mockUser } from '@/services/mockData';
 
@@ -83,7 +82,7 @@ const MyList = () => {
         </div>
       </main>
       
-      <Footer />
+    
     </div>
   );
 };

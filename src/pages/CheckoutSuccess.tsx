@@ -2,7 +2,6 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { CheckCircle, Download, Play, Star } from 'lucide-react';
@@ -141,7 +140,6 @@ const CheckoutSuccess = () => {
         </div>
       </main>
       
-      <Footer />
     </div>
   );
 };

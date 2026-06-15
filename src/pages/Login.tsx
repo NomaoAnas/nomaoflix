@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -35,17 +34,17 @@ const Login = () => {
   };
   
   return (
-    <div className="min-h-screen flex items-center justify-center bg-netflux-black p-4">
+    <div className="min-h-screen flex items-center justify-end bg-netflux-black p-4">
       <div className="absolute inset-0 overflow-hidden">
         <img 
-          src="https://images.unsplash.com/photo-1603190287605-e6ade32fa852?auto=format&fit=crop&w=1920&q=80" 
+          src="/bg.webp" 
           alt="Background" 
-          className="w-full h-full object-cover object-center opacity-20"
+          className="w-full h-full object-cover object-center opacity-80"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-netflux-black via-netflux-black/90 to-netflux-black/80" />
+        <div className="absolute inset-0 bg-gradient-to-l from-netflux-black via-netflux-black/70 to-transparent" />
       </div>
       
-      <div className="relative w-full max-w-md">
+      <div className="relative w-full max-w-md mr-8 lg:mr-16 xl:mr-32">
         <div className="mb-8 text-center">
           <Link to="/" className="text-netflux-red font-bold text-4xl">
             NOMAOFLIX
