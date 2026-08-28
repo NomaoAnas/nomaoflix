@@ -1,137 +1,223 @@
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    --background: 0 0% 3.9%;
-    --foreground: 0 0% 98%;
+    --background: 240 8% 4%;
+    --foreground: 240 10% 96%;
 
-    --card: 0 0% 7%;
-    --card-foreground: 0 0% 98%;
+    --card: 240 10% 7%;
+    --card-foreground: 240 10% 96%;
 
-    --popover: 0 0% 7%;
-    --popover-foreground: 0 0% 98%;
+    --popover: 240 10% 8%;
+    --popover-foreground: 240 10% 96%;
 
-    --primary: 0 85% 49%;
-    --primary-foreground: 0 0% 98%;
+    --primary: 357 92% 47%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 0 0% 14.9%;
-    --secondary-foreground: 0 0% 98%;
+    --secondary: 240 8% 13%;
+    --secondary-foreground: 240 10% 96%;
 
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 63.9%;
+    --muted: 240 8% 13%;
+    --muted-foreground: 240 6% 64%;
 
-    --accent: 0 0% 14.9%;
-    --accent-foreground: 0 0% 98%;
+    --accent: 240 8% 16%;
+    --accent-foreground: 240 10% 96%;
 
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
+    --destructive: 357 80% 42%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
-    --ring: 0 85% 49%;
+    --border: 240 8% 16%;
+    --input: 240 8% 16%;
+    --ring: 357 92% 47%;
 
-    --radius: 0.5rem;
+    --radius: 0.75rem;
+
+    /* Hauteur de la barre de navigation */
+    --nav-h: 4.5rem;
   }
-}
 
-@layer base {
   * {
     @apply border-border;
   }
 
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
   body {
-    @apply bg-netflux-black text-foreground;
-    font-feature-settings: "rlig" 1, "calt" 1;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+    @apply bg-flix-black text-foreground antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1, "ss01" 1;
+    font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+    letter-spacing: -0.011em;
+    overflow-x: hidden;
   }
-  
-  /* Scrollbar styles */
+
+  h1, h2, h3, h4 {
+    font-family: 'Inter Tight', 'Inter', sans-serif;
+    letter-spacing: -0.025em;
+  }
+
+  ::selection {
+    background: rgba(229, 9, 20, 0.85);
+    color: #fff;
+  }
+
+  /* Scrollbar */
   ::-webkit-scrollbar {
-    width: 8px;
+    width: 10px;
+    height: 10px;
   }
-  
+
   ::-webkit-scrollbar-track {
-    @apply bg-netflux-black;
+    background: #08080A;
   }
-  
+
   ::-webkit-scrollbar-thumb {
-    @apply bg-muted/50 rounded-full;
+    background: #2a2a33;
+    border-radius: 999px;
+    border: 2px solid #08080A;
   }
-  
+
   ::-webkit-scrollbar-thumb:hover {
-    @apply bg-muted;
+    background: #3d3d49;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgba(229, 9, 20, 0.9);
+    outline-offset: 2px;
   }
 }
 
-/* Custom component classes */
 @layer components {
+  /* ---------- Mise en page ---------- */
+  .shell {
+    @apply mx-auto w-full max-w-[1800px] px-4 sm:px-6 lg:px-10 xl:px-14;
+  }
+
+  .page-bg {
+    background:
+      radial-gradient(1100px 620px at 82% -8%, rgba(229, 9, 20, 0.16), transparent 62%),
+      radial-gradient(900px 520px at 8% 4%, rgba(74, 58, 255, 0.09), transparent 60%),
+      #08080A;
+  }
+
+  /* ---------- Typographie ---------- */
   .title-text-shadow {
-    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+    text-shadow: 0 2px 24px rgba(0, 0, 0, 0.7);
   }
-  
-  .content-card {
-    @apply relative overflow-hidden rounded-md transition-all duration-300 ease-in-out;
+
+  .eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.22em] text-white/45;
   }
-  
-  .content-card:hover {
-    @apply shadow-lg shadow-black/30 transform scale-105 z-10;
+
+  .section-title {
+    @apply font-display text-[1.35rem] font-bold tracking-tight text-white sm:text-2xl lg:text-[1.75rem];
   }
-  
-  .premium-badge {
-    @apply absolute top-2 right-2 bg-netflux-red text-white text-xs font-semibold py-1 px-2 rounded-full z-10 animate-pulse-light;
+
+  /* ---------- Surfaces ---------- */
+  .glass {
+    background: rgba(16, 16, 20, 0.72);
+    backdrop-filter: blur(20px) saturate(140%);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    @apply border border-white/10;
   }
-  
-  /* Classes utilitaires pour la responsivité */
-  .container-responsive {
-    @apply container mx-auto px-4 sm:px-6 lg:px-8;
+
+  .surface {
+    @apply rounded-2xl border border-white/[0.07] bg-flix-surface;
   }
-  
-  .grid-responsive {
-    @apply grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6;
+
+  .surface-hover {
+    @apply transition-colors duration-300 hover:border-white/15 hover:bg-flix-elevated;
   }
-  
-  .text-responsive {
-    @apply text-sm sm:text-base md:text-lg;
+
+  /* ---------- Badges ---------- */
+  .badge-premium {
+    @apply inline-flex items-center gap-1 rounded-full border border-flix-gold/30 bg-flix-gold/15 px-2 py-[3px] text-[10px] font-bold uppercase tracking-wider text-flix-gold backdrop-blur-sm;
   }
-  
-  .heading-responsive {
-    @apply text-xl sm:text-2xl md:text-3xl lg:text-4xl;
+
+  .badge-soft {
+    @apply inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-1 text-[11px] font-medium text-white/70 backdrop-blur-sm;
   }
-  
-  .padding-responsive {
-    @apply p-4 sm:p-6 md:p-8;
+
+  /* ---------- Boutons signature ---------- */
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-flix-black transition-all duration-300 hover:bg-white/85 active:scale-[0.97];
   }
-  
-  .gap-responsive {
-    @apply gap-2 sm:gap-3 md:gap-4 lg:gap-6;
+
+  .btn-ghost-glass {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.08] px-6 py-3 text-sm font-semibold text-white backdrop-blur-md transition-all duration-300 hover:border-white/30 hover:bg-white/[0.16] active:scale-[0.97];
   }
-  
-  /* Animation pour les éléments qui apparaissent */
-  .animate-fade-in {
-    animation: fadeIn 0.6s ease-in-out;
+
+  .btn-red {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-flix-red px-6 py-3 text-sm font-semibold text-white shadow-[0_10px_30px_-10px_rgba(229,9,20,0.9)] transition-all duration-300 hover:bg-flix-red-bright active:scale-[0.97];
   }
-  
-  @keyframes fadeIn {
-    from {
-      opacity: 0;
-      transform: translateY(20px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
+
+  /* ---------- Squelettes de chargement ---------- */
+  .skeleton {
+    @apply relative overflow-hidden rounded-xl bg-white/[0.05];
   }
-  
-  /* Masquer la scrollbar sur les conteneurs de défilement */
+
+  .skeleton::after {
+    content: '';
+    @apply absolute inset-0 -translate-x-full animate-shimmer;
+    background-image: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.06),
+      transparent
+    );
+  }
+}
+
+@layer utilities {
   .scrollbar-hide {
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
-  
+
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
+  }
+
+  /* Fondu latéral pour les carrousels */
+  .fade-x {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 3%, #000 97%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 3%, #000 97%, transparent 100%);
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .drag-none {
+    -webkit-user-drag: none;
+    user-select: none;
+  }
+
+  /* Animations d'entrée échelonnées */
+  .stagger > * {
+    animation: fade-up 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .stagger > *:nth-child(1) { animation-delay: 0.04s; }
+  .stagger > *:nth-child(2) { animation-delay: 0.1s; }
+  .stagger > *:nth-child(3) { animation-delay: 0.16s; }
+  .stagger > *:nth-child(4) { animation-delay: 0.22s; }
+  .stagger > *:nth-child(5) { animation-delay: 0.28s; }
+  .stagger > *:nth-child(6) { animation-delay: 0.34s; }
+  .stagger > *:nth-child(7) { animation-delay: 0.4s; }
+  .stagger > *:nth-child(8) { animation-delay: 0.46s; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

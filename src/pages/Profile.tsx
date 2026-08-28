@@ -1,430 +1,458 @@
 import React, { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import Navbar from '@/components/Navbar';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Switch } from '@/components/ui/switch';
-import { Label } from '@/components/ui/label';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { LogOut, Settings, CreditCard, User, Crown, Calendar, AlertTriangle } from 'lucide-react';
+import {
+  User,
+  Crown,
+  CreditCard,
+  Settings,
+  LogOut,
+  Bookmark,
+  Star,
+  Calendar,
+  ShieldCheck,
+  ArrowRight,
+  AlertTriangle,
+  Check,
+} from 'lucide-react';
 import { mockUser, updateUserPreferences } from '@/services/mockData';
-import { useNavigate } from 'react-router-dom';
+import { cn } from '@/lib/utils';
+
+const LANGUAGES = ['Français', 'English', 'Español', 'Deutsch'];
+
+const tabTriggerClass =
+  'flex-1 rounded-full px-4 py-2.5 text-[13px] font-medium text-white/50 transition-all duration-300 data-[state=active]:bg-white data-[state=active]:text-flix-black sm:flex-none sm:px-6';
 
 const Profile = () => {
   const { toast } = useToast();
   const navigate = useNavigate();
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+  const [isReady, setIsReady] = useState(false);
   const [isPremium, setIsPremium] = useState(false);
-  const [user, setUser] = useState<typeof mockUser | null>(null);
-  const [preferences, setPreferences] = useState({
-    language: 'Français',
-    subtitlesEnabled: true,
-    autoplay: true,
-    notifications: true
-  });
+  const [profile, setProfile] = useState({ name: 'Utilisateur', email: '' });
+  const [listCount, setListCount] = useState(0);
+  const [ratingCount, setRatingCount] = useState(0);
+  const [preferences, setPreferences] = useState(mockUser.preferences);
 
   useEffect(() => {
-    const checkAuth = () => {
-      const authStatus = localStorage.getItem('isAuthenticated') === 'true';
-      const premiumStatus = localStorage.getItem('isPremium') === 'true';
-      
-      if (!authStatus) {
-        toast({
-          title: "Accès refusé",
-          description: "Veuillez vous connecter pour accéder à cette page.",
-          variant: "destructive",
-        });
-        navigate('/login');
-        return;
-      }
-      
-      // Get real user data from localStorage or use fallback
-      const userName = localStorage.getItem('userName') || 'Utilisateur';
-      const userEmail = localStorage.getItem('userEmail') || 'user@example.com';
-      
-      setIsAuthenticated(authStatus);
-      setIsPremium(premiumStatus);
-      
-      // Create user object with real data
-      const realUser = {
-        ...mockUser,
-        name: userName,
-        email: userEmail,
-        isPremium: premiumStatus
-      };
-      
-      setUser(realUser);
-      setPreferences(mockUser.preferences);
-    };
-    
-    checkAuth();
+    if (localStorage.getItem('isAuthenticated') !== 'true') {
+      toast({
+        title: 'Accès restreint',
+        description: 'Connectez-vous pour accéder à votre profil.',
+        variant: 'destructive',
+      });
+      navigate('/login');
+      return;
+    }
+
+    setIsPremium(localStorage.getItem('isPremium') === 'true');
+    setProfile({
+      name: localStorage.getItem('userName') || 'Utilisateur',
+      email: localStorage.getItem('userEmail') || '',
+    });
+    setListCount(JSON.parse(localStorage.getItem('userList') || '[]').length);
+    setRatingCount(Object.keys(JSON.parse(localStorage.getItem('userRatings') || '{}')).length);
+    setPreferences(mockUser.preferences);
+    setIsReady(true);
   }, [navigate, toast]);
 
   const handleLogout = () => {
-    localStorage.removeItem('isAuthenticated');
-    localStorage.removeItem('isPremium');
-    localStorage.removeItem('userName');
-    localStorage.removeItem('userEmail');
-    localStorage.removeItem('subscriptionPlan');
-    localStorage.removeItem('subscriptionDate');
-    localStorage.removeItem('paymentMethod');
-    
-    toast({
-      title: "Déconnexion réussie",
-      description: "Vous avez été déconnecté avec succès.",
-    });
-    
+    ['isAuthenticated', 'isPremium', 'userName', 'userEmail', 'subscriptionPlan', 'subscriptionDate', 'paymentMethod'].forEach(
+      (key) => localStorage.removeItem(key)
+    );
+    toast({ title: 'Déconnexion', description: 'À bientôt sur NomaoFlix.' });
     navigate('/');
   };
 
   const handleSavePreferences = () => {
     updateUserPreferences(preferences);
-    
-    toast({
-      title: "Préférences enregistrées",
-      description: "Vos préférences ont été mises à jour avec succès.",
-    });
+    toast({ title: 'Préférences enregistrées', description: 'Vos réglages ont été mis à jour.' });
   };
 
   const handleCancelSubscription = () => {
     localStorage.setItem('isPremium', 'false');
-    localStorage.removeItem('subscriptionPlan');
-    localStorage.removeItem('subscriptionDate');
-    localStorage.removeItem('paymentMethod');
+    ['subscriptionPlan', 'subscriptionDate', 'paymentMethod'].forEach((key) =>
+      localStorage.removeItem(key)
+    );
     setIsPremium(false);
-    
     toast({
-      title: "Abonnement annulé",
-      description: "Votre abonnement Premium a été annulé. Vous conservez l'accès jusqu'à la fin de la période de facturation.",
+      title: 'Abonnement annulé',
+      description: "Vous gardez l'accès Premium jusqu'à la fin de la période en cours.",
     });
   };
 
-  const getSubscriptionInfo = () => {
-    const plan = localStorage.getItem('subscriptionPlan');
-    const date = localStorage.getItem('subscriptionDate');
-    const paymentMethod = localStorage.getItem('paymentMethod');
-    
-    return { plan, date, paymentMethod };
-  };
+  if (!isReady) return null;
 
-  if (!isAuthenticated || !user) {
-    return null;
-  }
+  const plan = localStorage.getItem('subscriptionPlan');
+  const subscriptionDate = localStorage.getItem('subscriptionDate');
+  const paymentMethod = localStorage.getItem('paymentMethod');
+  const initials = profile.name.slice(0, 2).toUpperCase();
 
-  const { plan, date, paymentMethod } = getSubscriptionInfo();
+  const stats = [
+    { icon: Bookmark, label: 'Dans ma liste', value: listCount },
+    { icon: Star, label: 'Titres notés', value: ratingCount },
+    { icon: Crown, label: 'Formule', value: isPremium ? 'Premium' : 'Gratuite' },
+  ];
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="page-bg flex min-h-screen flex-col">
       <Navbar />
-      
-      <main className="flex-grow pt-24">
-        <div className="container mx-auto px-4 pb-12 max-w-4xl">
-          <div className="flex flex-col md:flex-row items-start gap-6 mb-8">
-            <div className="flex-shrink-0">
-              <div className="w-24 h-24 md:w-32 md:h-32 bg-netflux-red/20 rounded-full flex items-center justify-center">
-                <User className="w-12 h-12 md:w-16 md:h-16 text-netflux-light" />
-              </div>
-            </div>
-            
-            <div className="flex-grow">
-              <h1 className="text-3xl font-bold text-white">{user.name}</h1>
-              <p className="text-netflux-gray mb-2">{user.email}</p>
-              
-              <div className="flex items-center gap-3 mb-4">
-                {isPremium ? (
-                  <div className="flex items-center gap-2">
-                    <Crown className="h-4 w-4 text-netflux-red" />
-                    <span className="inline-flex bg-netflux-red px-2 py-1 rounded-md text-xs font-medium text-white">
-                      PREMIUM
-                    </span>
-                  </div>
-                ) : (
-                  <Button 
-                    size="sm" 
-                    onClick={() => navigate('/premium')}
-                    className="bg-netflux-red hover:bg-netflux-red/90 text-white"
-                  >
-                    Passer au Premium
-                  </Button>
+
+      <main className="flex-1 pb-20 pt-28 lg:pt-32">
+        <div className="shell max-w-5xl">
+          {/* En-tête de profil */}
+          <div className="relative mb-8 overflow-hidden rounded-3xl border border-white/[0.07] bg-flix-surface p-6 sm:p-8">
+            <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-flix-red/15 blur-[90px]" />
+
+            <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center">
+              <div className="relative shrink-0">
+                <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-flix-red to-flix-red/60 font-display text-2xl font-black text-white sm:h-24 sm:w-24 sm:text-3xl">
+                  {initials}
+                </div>
+                {isPremium && (
+                  <span className="absolute -bottom-1.5 -right-1.5 flex h-8 w-8 items-center justify-center rounded-xl bg-flix-gold text-flix-black ring-4 ring-flix-surface">
+                    <Crown className="h-4 w-4" />
+                  </span>
                 )}
-                
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  onClick={handleLogout}
-                  className="text-white border-white/20 hover:bg-white/10 flex items-center gap-1"
-                >
-                  <LogOut className="h-4 w-4" />
-                  Déconnexion
-                </Button>
               </div>
+
+              <div className="min-w-0 flex-1">
+                <h1 className="mb-1 truncate font-display text-2xl font-black tracking-tight text-white sm:text-3xl">
+                  {profile.name}
+                </h1>
+                <p className="mb-4 truncate text-sm text-white/40">{profile.email}</p>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {isPremium ? (
+                    <span className="badge-premium">
+                      <Crown className="h-2.5 w-2.5" />
+                      Abonné Premium
+                    </span>
+                  ) : (
+                    <>
+                      <span className="badge-soft">Formule gratuite</span>
+                      <Link
+                        to="/premium"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-flix-gold/30 bg-flix-gold/10 px-3 py-1 text-[11px] font-semibold text-flix-gold transition-colors hover:bg-flix-gold/20"
+                      >
+                        <Crown className="h-3 w-3" />
+                        Passer au Premium
+                      </Link>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="flex items-center justify-center gap-2 rounded-full border border-white/10 px-4 py-2.5 text-[13px] font-medium text-white/50 transition-all duration-300 hover:border-flix-red/40 hover:bg-flix-red/10 hover:text-white sm:self-start"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                Déconnexion
+              </button>
+            </div>
+
+            {/* Statistiques */}
+            <div className="relative mt-7 grid gap-3 border-t border-white/[0.07] pt-6 sm:grid-cols-3">
+              {stats.map(({ icon: Icon, label, value }) => (
+                <div key={label} className="flex items-center gap-3">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-flix-red">
+                    <Icon className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <p className="font-display text-lg font-bold leading-none text-white">{value}</p>
+                    <p className="mt-1 text-[11px] uppercase tracking-wider text-white/35">{label}</p>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
-          
+
+          {/* Onglets */}
           <Tabs defaultValue="preferences">
-            <TabsList className="bg-netflux-dark/70 mb-6 w-full">
-              <TabsTrigger value="preferences" className="flex-1">
-                <Settings className="mr-2 h-4 w-4" />
+            <TabsList className="mb-6 h-auto w-full justify-start gap-1 rounded-full border border-white/[0.07] bg-white/[0.03] p-1 backdrop-blur-md sm:w-fit">
+              <TabsTrigger value="preferences" className={tabTriggerClass}>
+                <Settings className="mr-2 h-3.5 w-3.5" />
                 Préférences
               </TabsTrigger>
-              <TabsTrigger value="subscription" className="flex-1">
-                <CreditCard className="mr-2 h-4 w-4" />
+              <TabsTrigger value="subscription" className={tabTriggerClass}>
+                <CreditCard className="mr-2 h-3.5 w-3.5" />
                 Abonnement
               </TabsTrigger>
-              <TabsTrigger value="account" className="flex-1">
-                <User className="mr-2 h-4 w-4" />
+              <TabsTrigger value="account" className={tabTriggerClass}>
+                <User className="mr-2 h-3.5 w-3.5" />
                 Compte
               </TabsTrigger>
             </TabsList>
-            
-            <TabsContent value="preferences">
-              <Card className="bg-netflux-dark border-netflux-dark/50">
-                <CardHeader>
-                  <CardTitle>Préférences de visionnage</CardTitle>
-                  <CardDescription>
-                    Personnalisez votre expérience de visionnage
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <div className="space-y-4">
-                    <h3 className="text-lg font-medium text-white">Langue</h3>
-                    <RadioGroup 
-                      defaultValue={preferences.language} 
-                      onValueChange={(value) => setPreferences({...preferences, language: value})}
-                    >
-                      <div className="flex items-center space-x-2">
-                        <RadioGroupItem value="Français" id="lang-fr" />
-                        <Label htmlFor="lang-fr">Français</Label>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <RadioGroupItem value="Anglais" id="lang-en" />
-                        <Label htmlFor="lang-en">Anglais</Label>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <RadioGroupItem value="Espagnol" id="lang-es" />
-                        <Label htmlFor="lang-es">Espagnol</Label>
-                      </div>
-                    </RadioGroup>
-                  </div>
-                  
-                  <div className="space-y-4">
-                    <h3 className="text-lg font-medium text-white">Options de lecture</h3>
-                    
-                    <div className="flex items-center justify-between">
-                      <div className="space-y-1">
-                        <Label htmlFor="subtitles">Sous-titres par défaut</Label>
-                        <p className="text-sm text-netflux-gray">
-                          Activer automatiquement les sous-titres
-                        </p>
-                      </div>
-                      <Switch
-                        id="subtitles"
-                        checked={preferences.subtitlesEnabled}
-                        onCheckedChange={(checked) => 
-                          setPreferences({...preferences, subtitlesEnabled: checked})
-                        }
-                      />
-                    </div>
-                    
-                    <div className="flex items-center justify-between">
-                      <div className="space-y-1">
-                        <Label htmlFor="autoplay">Lecture automatique</Label>
-                        <p className="text-sm text-netflux-gray">
-                          Lancer automatiquement l'épisode suivant
-                        </p>
-                      </div>
-                      <Switch
-                        id="autoplay"
-                        checked={preferences.autoplay}
-                        onCheckedChange={(checked) => 
-                          setPreferences({...preferences, autoplay: checked})
-                        }
-                      />
-                    </div>
-                    
-                    <div className="flex items-center justify-between">
-                      <div className="space-y-1">
-                        <Label htmlFor="notifications">Notifications</Label>
-                        <p className="text-sm text-netflux-gray">
-                          Recevoir des notifications sur les nouveautés
-                        </p>
-                      </div>
-                      <Switch
-                        id="notifications"
-                        checked={preferences.notifications}
-                        onCheckedChange={(checked) => 
-                          setPreferences({...preferences, notifications: checked})
-                        }
-                      />
-                    </div>
-                  </div>
-                </CardContent>
-                <CardFooter>
-                  <Button onClick={handleSavePreferences} className="bg-netflux-red hover:bg-netflux-red/90">
-                    Enregistrer les préférences
-                  </Button>
-                </CardFooter>
-              </Card>
-            </TabsContent>
-            
-            <TabsContent value="subscription">
-              <Card className="bg-netflux-dark border-netflux-dark/50">
-                <CardHeader>
-                  <CardTitle>Abonnement</CardTitle>
-                  <CardDescription>
-                    Gérez votre abonnement et vos informations de paiement
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  {isPremium ? (
-                    <>
-                      <div className="p-6 rounded-lg bg-gradient-to-r from-netflux-red/20 to-netflux-red/10 border border-netflux-red/30">
-                        <div className="flex items-center gap-3 mb-4">
-                          <Crown className="h-6 w-6 text-netflux-red" />
-                          <h3 className="text-xl font-semibold text-white">
-                            Abonnement Premium actif
-                          </h3>
-                        </div>
-                        
-                        <div className="grid md:grid-cols-2 gap-4 mb-4">
-                          <div>
-                            <p className="text-sm text-netflux-gray">Plan actuel</p>
-                            <p className="text-white font-medium">
-                              {plan === 'yearly' ? 'Premium Annuel (99,99€/an)' : 'Premium Mensuel (9,99€/mois)'}
-                            </p>
-                          </div>
-                          
-                          {date && (
-                            <div>
-                              <p className="text-sm text-netflux-gray">Date d'activation</p>
-                              <p className="text-white font-medium">
-                                {new Date(date).toLocaleDateString('fr-FR')}
-                              </p>
-                            </div>
-                          )}
-                          
-                          <div>
-                            <p className="text-sm text-netflux-gray">Prochaine facturation</p>
-                            <p className="text-white font-medium">
-                              {plan === 'yearly' 
-                                ? new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toLocaleDateString('fr-FR')
-                                : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toLocaleDateString('fr-FR')
-                              }
-                            </p>
-                          </div>
-                          
-                          <div>
-                            <p className="text-sm text-netflux-gray">Méthode de paiement</p>
-                            <p className="text-white font-medium">
-                              {paymentMethod === 'card' ? 'Carte bancaire ****4242' : 'PayPal'}
-                            </p>
-                          </div>
-                        </div>
-                        
-                        <div className="flex flex-col sm:flex-row gap-3">
-                          <Button 
-                            onClick={() => navigate('/checkout')}
-                            className="bg-netflux-red hover:bg-netflux-red/90"
-                          >
-                            Modifier le plan
-                          </Button>
-                          <Button 
-                            variant="outline" 
-                            className="border-white/20 text-white hover:bg-white/10"
-                          >
-                            Modifier le paiement
-                          </Button>
-                        </div>
-                      </div>
-                      
-                      <div className="p-4 rounded-lg bg-yellow-500/10 border border-yellow-500/30">
-                        <div className="flex items-start gap-3">
-                          <AlertTriangle className="h-5 w-5 text-yellow-500 mt-0.5" />
-                          <div>
-                            <h4 className="text-white font-medium mb-1">Annulation d'abonnement</h4>
-                            <p className="text-sm text-netflux-gray mb-3">
-                              Vous pouvez annuler votre abonnement à tout moment. Vous conserverez l'accès Premium jusqu'à la fin de votre période de facturation actuelle.
-                            </p>
-                            <Button 
-                              variant="outline" 
-                              size="sm"
-                              onClick={handleCancelSubscription}
-                              className="border-yellow-500/30 text-yellow-500 hover:bg-yellow-500/10"
-                            >
-                              Annuler l'abonnement
-                            </Button>
-                          </div>
-                        </div>
-                      </div>
-                    </>
-                  ) : (
-                    <div className="p-6 rounded-lg bg-netflux-red/10 border border-netflux-red/20">
-                      <h3 className="text-lg font-medium text-white mb-2">
-                        Abonnement gratuit
-                      </h3>
-                      <p className="text-netflux-gray mb-4">
-                        Passez au Premium pour accéder à tout le contenu exclusif et aux fonctionnalités avancées.
+
+            {/* --- Préférences --- */}
+            <TabsContent value="preferences" className="mt-0 focus-visible:outline-none">
+              <div className="surface p-6 sm:p-8">
+                <h2 className="mb-1 font-display text-lg font-bold text-white">
+                  Préférences de lecture
+                </h2>
+                <p className="mb-7 text-[13px] text-white/40">
+                  Ces réglages s'appliquent à tous vos appareils.
+                </p>
+
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-4 border-b border-white/[0.05] py-4">
+                    <div>
+                      <p className="text-sm font-medium text-white">Langue de l'interface</p>
+                      <p className="mt-0.5 text-[12px] text-white/35">
+                        Langue par défaut des menus et des sous-titres
                       </p>
-                      
-                      <Button 
-                        onClick={() => navigate('/premium')}
-                        className="bg-netflux-red hover:bg-netflux-red/90"
-                      >
-                        <Crown className="mr-2 h-4 w-4" />
-                        Passer à Premium
-                      </Button>
                     </div>
-                  )}
-                </CardContent>
-              </Card>
+                    <Select
+                      value={preferences.language}
+                      onValueChange={(value) =>
+                        setPreferences((current) => ({ ...current, language: value }))
+                      }
+                    >
+                      <SelectTrigger className="h-10 w-40 rounded-full border-white/10 bg-white/[0.04] px-4 text-[13px] text-white/80 focus:ring-0 focus:ring-offset-0">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="border-white/10 bg-flix-surface">
+                        {LANGUAGES.map((language) => (
+                          <SelectItem key={language} value={language}>
+                            {language}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {[
+                    {
+                      key: 'subtitlesEnabled' as const,
+                      title: 'Sous-titres activés',
+                      description: 'Afficher les sous-titres dès le lancement d\'une vidéo',
+                    },
+                    {
+                      key: 'autoplay' as const,
+                      title: 'Lecture automatique',
+                      description: 'Enchaîner automatiquement sur l\'épisode suivant',
+                    },
+                    {
+                      key: 'notifications' as const,
+                      title: 'Notifications',
+                      description: 'Être averti des nouveautés et des sorties suivies',
+                    },
+                  ].map((option) => (
+                    <div
+                      key={option.key}
+                      className="flex items-center justify-between gap-4 border-b border-white/[0.05] py-4 last:border-0"
+                    >
+                      <div>
+                        <p className="text-sm font-medium text-white">{option.title}</p>
+                        <p className="mt-0.5 text-[12px] text-white/35">{option.description}</p>
+                      </div>
+                      <Switch
+                        checked={preferences[option.key]}
+                        onCheckedChange={(checked) =>
+                          setPreferences((current) => ({ ...current, [option.key]: checked }))
+                        }
+                        className="data-[state=checked]:bg-flix-red"
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <button type="button" onClick={handleSavePreferences} className="btn-red mt-8">
+                  <Check className="h-4 w-4" />
+                  Enregistrer les préférences
+                </button>
+              </div>
             </TabsContent>
-            
-            <TabsContent value="account">
-              <Card className="bg-netflux-dark border-netflux-dark/50">
-                <CardHeader>
-                  <CardTitle>Informations du compte</CardTitle>
-                  <CardDescription>
-                    Mettez à jour vos informations personnelles
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="name">Nom complet</Label>
-                    <Input id="name" defaultValue={user.name} className="bg-netflux-dark/70" />
+
+            {/* --- Abonnement --- */}
+            <TabsContent value="subscription" className="mt-0 focus-visible:outline-none">
+              {isPremium ? (
+                <div className="space-y-5">
+                  <div className="relative overflow-hidden rounded-2xl border border-flix-gold/20 bg-gradient-to-br from-flix-gold/[0.08] to-flix-surface p-6 sm:p-8">
+                    <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-flix-gold/20 text-flix-gold">
+                          <Crown className="h-5 w-5" />
+                        </span>
+                        <div>
+                          <h2 className="font-display text-lg font-bold text-white">
+                            NomaoFlix Premium
+                          </h2>
+                          <p className="text-[13px] text-white/40">
+                            {plan === 'yearly' ? 'Formule annuelle' : 'Formule mensuelle'}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-flix-mint/15 px-3 py-1 text-[11px] font-semibold text-flix-mint">
+                        <span className="h-1.5 w-1.5 rounded-full bg-flix-mint" />
+                        Actif
+                      </span>
+                    </div>
+
+                    <dl className="grid gap-4 border-t border-white/[0.07] pt-6 sm:grid-cols-3">
+                      <div>
+                        <dt className="mb-1 flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-white/35">
+                          <Calendar className="h-3 w-3" />
+                          Souscrit le
+                        </dt>
+                        <dd className="text-sm font-medium text-white">
+                          {subscriptionDate
+                            ? new Date(subscriptionDate).toLocaleDateString('fr-FR')
+                            : '—'}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="mb-1 flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-white/35">
+                          <CreditCard className="h-3 w-3" />
+                          Paiement
+                        </dt>
+                        <dd className="text-sm font-medium text-white">{paymentMethod || 'Carte bancaire'}</dd>
+                      </div>
+                      <div>
+                        <dt className="mb-1 flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-white/35">
+                          <ShieldCheck className="h-3 w-3" />
+                          Montant
+                        </dt>
+                        <dd className="text-sm font-medium text-white">
+                          {plan === 'yearly' ? '99,99 € / an' : '9,99 € / mois'}
+                        </dd>
+                      </div>
+                    </dl>
                   </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="email">Email</Label>
-                    <Input id="email" defaultValue={user.email} className="bg-netflux-dark/70" />
+
+                  <div className="surface flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center">
+                    <div className="flex items-start gap-3">
+                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-flix-red/15 text-flix-red">
+                        <AlertTriangle className="h-4 w-4" />
+                      </span>
+                      <div>
+                        <p className="text-sm font-medium text-white">Annuler l'abonnement</p>
+                        <p className="mt-0.5 max-w-md text-[12px] text-white/40">
+                          Vous conservez l'accès Premium jusqu'à la fin de la période déjà payée.
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleCancelSubscription}
+                      className="shrink-0 rounded-full border border-flix-red/40 px-5 py-2.5 text-[13px] font-medium text-flix-red transition-colors hover:bg-flix-red/10"
+                    >
+                      Annuler
+                    </button>
                   </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="current-password">Mot de passe actuel</Label>
-                    <Input id="current-password" type="password" placeholder="••••••••" className="bg-netflux-dark/70" />
+                </div>
+              ) : (
+                <div className="surface relative overflow-hidden p-6 sm:p-10">
+                  <div className="aurora" />
+                  <div className="relative max-w-lg">
+                    <span className="badge-premium mb-5">
+                      <Crown className="h-3 w-3" />
+                      Premium
+                    </span>
+                    <h2 className="mb-3 font-display text-2xl font-black text-white">
+                      Vous utilisez la formule gratuite
+                    </h2>
+                    <p className="mb-7 text-[14px] leading-relaxed text-white/45">
+                      Passez au Premium pour débloquer le catalogue exclusif, la 4K, les
+                      téléchargements hors-ligne et une expérience sans publicité.
+                    </p>
+                    <Link to="/premium" className="btn-red">
+                      Découvrir les formules
+                      <ArrowRight className="h-4 w-4" />
+                    </Link>
                   </div>
-                  
+                </div>
+              )}
+            </TabsContent>
+
+            {/* --- Compte --- */}
+            <TabsContent value="account" className="mt-0 focus-visible:outline-none">
+              <div className="surface p-6 sm:p-8">
+                <h2 className="mb-1 font-display text-lg font-bold text-white">
+                  Informations du compte
+                </h2>
+                <p className="mb-7 text-[13px] text-white/40">
+                  Ces informations restent privées et ne sont jamais partagées.
+                </p>
+
+                <div className="grid gap-5 sm:grid-cols-2">
                   <div className="space-y-2">
-                    <Label htmlFor="new-password">Nouveau mot de passe</Label>
-                    <Input id="new-password" type="password" placeholder="••••••••" className="bg-netflux-dark/70" />
+                    <label className="text-[13px] font-medium text-white/60">Nom</label>
+                    <input
+                      type="text"
+                      value={profile.name}
+                      onChange={(e) =>
+                        setProfile((current) => ({ ...current, name: e.target.value }))
+                      }
+                      className="h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-sm text-white transition-colors focus:border-flix-red/50 focus:outline-none"
+                    />
                   </div>
-                </CardContent>
-                <CardFooter className="flex flex-col sm:flex-row gap-4 items-center justify-between">
-                  <Button className="w-full sm:w-auto bg-netflux-red hover:bg-netflux-red/90">
-                    Enregistrer les modifications
-                  </Button>
-                  <Button variant="ghost" onClick={handleLogout} className="w-full sm:w-auto text-netflux-gray hover:text-white">
-                    <LogOut className="mr-2 h-4 w-4" />
+
+                  <div className="space-y-2">
+                    <label className="text-[13px] font-medium text-white/60">Adresse e-mail</label>
+                    <input
+                      type="email"
+                      value={profile.email}
+                      onChange={(e) =>
+                        setProfile((current) => ({ ...current, email: e.target.value }))
+                      }
+                      className="h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-sm text-white transition-colors focus:border-flix-red/50 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    localStorage.setItem('userName', profile.name);
+                    localStorage.setItem('userEmail', profile.email);
+                    toast({
+                      title: 'Compte mis à jour',
+                      description: 'Vos informations ont été enregistrées.',
+                    });
+                  }}
+                  className="btn-red mt-8"
+                >
+                  <Check className="h-4 w-4" />
+                  Enregistrer
+                </button>
+
+                <div className="mt-8 flex flex-col justify-between gap-4 border-t border-white/[0.07] pt-6 sm:flex-row sm:items-center">
+                  <div>
+                    <p className="text-sm font-medium text-white">Se déconnecter</p>
+                    <p className="mt-0.5 text-[12px] text-white/40">
+                      Vous devrez saisir vos identifiants à la prochaine visite.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className={cn(
+                      'shrink-0 rounded-full border border-white/15 px-5 py-2.5 text-[13px] font-medium text-white/70',
+                      'transition-colors hover:border-flix-red/40 hover:bg-flix-red/10 hover:text-white'
+                    )}
+                  >
                     Déconnexion
-                  </Button>
-                </CardFooter>
-              </Card>
+                  </button>
+                </div>
+              </div>
             </TabsContent>
           </Tabs>
         </div>
       </main>
-      
+
     </div>
   );
 };

@@ -1,101 +1,82 @@
 import React from 'react';
-import { AlertCircle, ExternalLink } from 'lucide-react';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
+import { AlertTriangle, ExternalLink, RotateCcw } from 'lucide-react';
 
 interface TMDBErrorFallbackProps {
   error?: string;
   onRetry?: () => void;
 }
 
-const TMDBErrorFallback: React.FC<TMDBErrorFallbackProps> = ({ 
-  error = "Erreur lors du chargement des données TMDB", 
-  onRetry 
+const TMDBErrorFallback: React.FC<TMDBErrorFallbackProps> = ({
+  error = 'Erreur lors du chargement des données TMDB',
+  onRetry,
 }) => {
   const isApiKeyError = error.includes('API key') || error.includes('401');
-  
+
   return (
-    <div className="container mx-auto px-4 py-16">
-      <Alert className="max-w-2xl mx-auto bg-netflux-dark/50 border-yellow-500/50">
-        <AlertCircle className="h-4 w-4 text-yellow-500" />
-        <AlertDescription className="text-white">
-          <div className="space-y-4">
-            <h3 className="font-semibold text-lg">
-              {isApiKeyError ? 'Configuration API TMDB requise' : 'Problème de connectivité TMDB'}
+    <div className="shell py-16">
+      <div className="surface mx-auto max-w-2xl overflow-hidden p-7 sm:p-9">
+        <div className="mb-5 flex items-start gap-4">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-flix-gold/25 bg-flix-gold/10 text-flix-gold">
+            <AlertTriangle className="h-5 w-5" />
+          </span>
+          <div>
+            <h3 className="mb-1.5 font-display text-lg font-bold text-white">
+              {isApiKeyError ? 'Clé API TMDB manquante' : 'Contenu momentanément indisponible'}
             </h3>
-            
-            <p className="text-netflux-gray">
-              {isApiKeyError 
-                ? "Pour afficher le contenu réel, vous devez configurer votre clé API TMDB."
-                : "Impossible de charger le contenu depuis TMDB. Vérifiez votre connexion internet."
-              }
+            <p className="text-[14px] leading-relaxed text-white/45">
+              {isApiKeyError
+                ? 'Configurez une clé API TMDB pour afficher le catalogue réel.'
+                : 'Impossible de joindre TMDB pour le moment. Vérifiez votre connexion et réessayez.'}
             </p>
-            
-            {isApiKeyError && (
-              <div className="space-y-2">
-                <h4 className="font-medium">Configuration requise :</h4>
-                <ol className="list-decimal list-inside space-y-1 text-sm text-netflux-gray">
-                  <li>Créez un compte gratuit sur TMDB</li>
-                  <li>Obtenez votre clé API</li>
-                  <li>Ajoutez <code className="bg-netflux-dark px-1 rounded">VITE_TMDB_API_KEY=votre_clé</code> dans votre fichier .env</li>
-                  <li>Redémarrez l'application</li>
-                </ol>
-              </div>
-            )}
-            
-            <div className="flex flex-wrap gap-2">
-              {onRetry && (
-                <Button 
-                  onClick={onRetry}
-                  variant="outline" 
-                  size="sm"
-                  className="border-netflux-red text-netflux-red hover:bg-netflux-red hover:text-white"
-                >
-                  Réessayer
-                </Button>
-              )}
-              
-              <Button 
-                asChild
-                variant="outline" 
-                size="sm"
-                className="border-netflux-gray text-netflux-gray hover:bg-netflux-gray hover:text-black"
-              >
-                <a 
-                  href="https://www.themoviedb.org/settings/api" 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1"
-                >
-                  Obtenir une clé API
-                  <ExternalLink className="h-3 w-3" />
-                </a>
-              </Button>
-              
-              <Button 
-                asChild
-                variant="outline" 
-                size="sm"
-                className="border-blue-500 text-blue-500 hover:bg-blue-500 hover:text-white"
-              >
-                <a 
-                  href="/test-tmdb.html" 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1"
-                >
-                  Tester l'API
-                  <ExternalLink className="h-3 w-3" />
-                </a>
-              </Button>
-            </div>
-            
-            <div className="text-xs text-netflux-gray mt-4">
-              <strong>Note:</strong> En attendant, l'application fonctionne avec des données de démonstration.
-            </div>
           </div>
-        </AlertDescription>
-      </Alert>
+        </div>
+
+        {isApiKeyError && (
+          <div className="mb-6 rounded-2xl border border-white/[0.07] bg-white/[0.02] p-5">
+            <h4 className="mb-3 text-[13px] font-semibold text-white">Marche à suivre</h4>
+            <ol className="space-y-2.5 text-[13px] text-white/45">
+              {[
+                'Créez un compte gratuit sur TMDB',
+                'Générez votre clé API depuis les paramètres',
+                <>
+                  Ajoutez{' '}
+                  <code className="rounded bg-white/[0.07] px-1.5 py-0.5 font-mono text-[12px] text-white/80">
+                    VITE_TMDB_API_KEY=votre_clé
+                  </code>{' '}
+                  au fichier .env
+                </>,
+                "Redémarrez l'application",
+              ].map((step, index) => (
+                <li key={index} className="flex gap-3">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-flix-red/15 text-[11px] font-bold text-flix-red">
+                    {index + 1}
+                  </span>
+                  <span>{step}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+
+        <div className="flex flex-wrap gap-3">
+          {onRetry && (
+            <button type="button" onClick={onRetry} className="btn-red">
+              <RotateCcw className="h-4 w-4" />
+              Réessayer
+            </button>
+          )}
+
+          <a
+            href="https://www.themoviedb.org/settings/api"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-ghost-glass"
+          >
+            Obtenir une clé API
+            <ExternalLink className="h-3.5 w-3.5" />
+          </a>
+        </div>
+      </div>
     </div>
   );
 };

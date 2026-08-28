@@ -1,127 +1,113 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import AuthLayout, { AuthField } from '@/components/AuthLayout';
 import { useToast } from '@/hooks/use-toast';
+import { Eye, EyeOff, Loader2, ArrowRight } from 'lucide-react';
 
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+
   const navigate = useNavigate();
   const { toast } = useToast();
-  
+
+  /** Connexion simulée — à remplacer par un appel API réel. */
+  const signIn = (name: string, mail: string) => {
+    localStorage.setItem('isAuthenticated', 'true');
+    localStorage.setItem('isPremium', 'false');
+    localStorage.setItem('userName', name);
+    localStorage.setItem('userEmail', mail);
+    navigate('/');
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    
-    // Simulate API call for authentication
+
     setTimeout(() => {
-      // For demo purposes, allow any credentials
-      localStorage.setItem('isAuthenticated', 'true');
-      localStorage.setItem('isPremium', 'false');
-      localStorage.setItem('userName', email.split('@')[0]); // Use email prefix as name if no name provided
-      localStorage.setItem('userEmail', email);
-      
-      toast({
-        title: "Connexion réussie",
-        description: "Bienvenue sur nomaoflix !",
-      });
-      
+      toast({ title: 'Connexion réussie', description: 'Bon retour sur NomaoFlix !' });
       setIsLoading(false);
-      navigate('/');
-    }, 1500);
+      signIn(email.split('@')[0], email);
+    }, 1000);
   };
-  
+
+  const handleSocialLogin = (provider: 'google' | 'facebook') => {
+    const label = provider === 'google' ? 'Google' : 'Facebook';
+    toast({ title: `Connexion via ${label}`, description: 'Vous êtes connecté à NomaoFlix.' });
+    signIn(`Utilisateur ${label}`, `compte.${provider}@nomaoflix.app`);
+  };
+
   return (
-    <div className="min-h-screen flex items-center justify-end bg-netflux-black p-4">
-      <div className="absolute inset-0 overflow-hidden">
-        <img 
-          src="/bg.webp" 
-          alt="Background" 
-          className="w-full h-full object-cover object-center opacity-80"
+    <AuthLayout
+      mode="login"
+      title="Content de vous revoir"
+      subtitle="Reprenez là où vous vous étiez arrêté."
+      backdrop="/bg.webp"
+      onSocialLogin={handleSocialLogin}
+    >
+      <form onSubmit={handleSubmit} className="space-y-3.5">
+        <AuthField
+          id="email"
+          label="Adresse e-mail"
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={setEmail}
         />
-        <div className="absolute inset-0 bg-gradient-to-l from-netflux-black via-netflux-black/70 to-transparent" />
-      </div>
-      
-      <div className="relative w-full max-w-md mr-8 lg:mr-16 xl:mr-32">
-        <div className="mb-8 text-center">
-          <Link to="/" className="text-netflux-red font-bold text-4xl">
-            NOMAOFLIX
+
+        <AuthField
+          id="password"
+          label="Mot de passe"
+          type={showPassword ? 'text' : 'password'}
+          autoComplete="current-password"
+          value={password}
+          onChange={setPassword}
+          trailing={
+            <button
+              type="button"
+              onClick={() => setShowPassword((visible) => !visible)}
+              aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-white/35 transition-colors hover:bg-white/10 hover:text-white"
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          }
+        />
+
+        <div className="flex items-center justify-between pt-1.5">
+          <label className="flex cursor-pointer select-none items-center gap-2.5 text-[13px] text-white/45">
+            <input
+              type="checkbox"
+              className="h-4 w-4 rounded border-white/20 bg-white/5 accent-flix-red"
+            />
+            Rester connecté
+          </label>
+          <Link to="/login" className="text-[13px] text-white/45 transition-colors hover:text-flix-red">
+            Mot de passe oublié ?
           </Link>
         </div>
-        
-        <div className="bg-black/80 backdrop-blur-sm rounded-lg shadow-xl shadow-black/30 p-8">
-          <h2 className="text-2xl font-bold text-white mb-6">Se connecter</h2>
-          
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="space-y-2">
-              <label htmlFor="email" className="text-sm text-netflux-gray">
-                Email
-              </label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="votre@email.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="bg-netflux-dark/80 border-netflux-dark text-white"
-                required
-              />
-            </div>
-            
-            <div className="space-y-2">
-              <label htmlFor="password" className="text-sm text-netflux-gray">
-                Mot de passe
-              </label>
-              <Input
-                id="password"
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="bg-netflux-dark/80 border-netflux-dark text-white"
-                required
-              />
-            </div>
-            
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <input
-                  id="remember-me"
-                  name="remember-me"
-                  type="checkbox"
-                  className="h-4 w-4 rounded border-netflux-dark bg-netflux-dark text-netflux-red focus:ring-netflux-red"
-                />
-                <label htmlFor="remember-me" className="ml-2 block text-sm text-netflux-gray">
-                  Se souvenir de moi
-                </label>
-              </div>
-              <a href="/forgot-password" className="text-sm text-netflux-red hover:text-netflux-red/90">
-                Mot de passe oublié ?
-              </a>
-            </div>
-            
-            <Button
-              type="submit"
-              className="w-full bg-netflux-red hover:bg-netflux-red/90 text-white"
-              disabled={isLoading}
-            >
-              {isLoading ? 'Connexion en cours...' : 'Se connecter'}
-            </Button>
-          </form>
-          
-          <div className="mt-6 text-center">
-            <p className="text-netflux-gray">
-              Pas encore de compte ?{' '}
-              <Link to="/register" className="text-netflux-red hover:text-netflux-red/90">
-                S'inscrire
-              </Link>
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
+
+        <button
+          type="submit"
+          disabled={isLoading}
+          className="btn-red mt-5 w-full py-3.5 disabled:cursor-not-allowed disabled:opacity-70"
+        >
+          {isLoading ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Connexion...
+            </>
+          ) : (
+            <>
+              Se connecter
+              <ArrowRight className="h-4 w-4" />
+            </>
+          )}
+        </button>
+      </form>
+    </AuthLayout>
   );
 };
 

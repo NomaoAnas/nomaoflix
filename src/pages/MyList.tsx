@@ -1,88 +1,173 @@
-
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import Navbar from '@/components/Navbar';
-import ContentCard from '@/components/ContentCard';
-import { getUserList, mockUser } from '@/services/mockData';
+import PageHero from '@/components/PageHero';
+import ContentGrid from '@/components/ContentGrid';
+import { GridSkeleton } from '@/components/LoadingSkeletons';
+import { RowItem } from '@/components/ContentRow';
+import { Bookmark, Compass } from 'lucide-react';
+import { ContentItem, tmdbService } from '@/services/tmdbService';
+import { cn } from '@/lib/utils';
+
+const FILTERS = [
+  { value: 'tous', label: 'Tout' },
+  { value: 'movie', label: 'Films' },
+  { value: 'series', label: 'Séries' },
+] as const;
+
+type FilterValue = (typeof FILTERS)[number]['value'];
+
+/** Reconstitue un contenu TMDB à partir d'un identifiant stocké (`movie-123` / `series-456`). */
+const fetchFromStoredId = async (storedId: string): Promise<ContentItem | null> => {
+  const isMovie = storedId.startsWith('movie-');
+  const tmdbId = parseInt(storedId.replace(/^(movie|series)-/, ''), 10);
+  if (Number.isNaN(tmdbId)) return null;
+  return tmdbService.getContentDetails(tmdbId, isMovie ? 'movie' : 'tv');
+};
 
 const MyList = () => {
-  const [myList, setMyList] = useState<any[]>([]);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
-  
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [items, setItems] = useState<ContentItem[]>([]);
+  const [storedIds, setStoredIds] = useState<string[]>([]);
+  const [filter, setFilter] = useState<FilterValue>('tous');
+  const [isLoading, setIsLoading] = useState(true);
+
   useEffect(() => {
-    const checkAuth = () => {
-      const authStatus = localStorage.getItem('isAuthenticated') === 'true';
-      setIsAuthenticated(authStatus);
-      
-      if (!authStatus) {
-        // Redirect to login if not authenticated
-        navigate('/login');
-        return;
-      }
-      
-      // Fetch user's list
-      const userList = getUserList();
-      setMyList(userList);
+    const authStatus = localStorage.getItem('isAuthenticated') === 'true';
+    setIsAuthenticated(authStatus);
+
+    if (!authStatus) {
+      navigate('/login');
+      return;
+    }
+
+    const ids: string[] = JSON.parse(localStorage.getItem('userList') || '[]');
+    setStoredIds(ids);
+
+    if (!ids.length) {
       setIsLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const results = await Promise.all(ids.map(fetchFromStoredId));
+        if (!cancelled) setItems(results.filter(Boolean) as ContentItem[]);
+      } catch (error) {
+        console.error('Erreur lors du chargement de la liste:', error);
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
     };
-    
-    checkAuth();
+    load();
+
+    return () => {
+      cancelled = true;
+    };
   }, [navigate]);
-  
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-netflux-black flex items-center justify-center">
-        <div className="animate-pulse flex space-x-4">
-          <div className="rounded-full bg-netflux-red h-12 w-12"></div>
-          <div className="rounded-full bg-netflux-red h-12 w-12"></div>
-          <div className="rounded-full bg-netflux-red h-12 w-12"></div>
-        </div>
-      </div>
-    );
-  }
-  
+
+  const filtered: RowItem[] = useMemo(
+    () =>
+      items
+        .filter((item) => filter === 'tous' || item.type === filter)
+        .map((item) => ({
+          id: item.id,
+          title: item.title,
+          image: item.posterImage,
+          type: item.type,
+          isPremium: item.isPremium,
+          rating: item.rating,
+          releaseDate: item.releaseDate,
+          genres: item.genres,
+        })),
+    [items, filter]
+  );
+
+  const counts = useMemo(
+    () => ({
+      tous: items.length,
+      movie: items.filter((item) => item.type === 'movie').length,
+      series: items.filter((item) => item.type === 'series').length,
+    }),
+    [items]
+  );
+
   return (
-    <div className="flex flex-col min-h-screen bg-netflux-black">
+    <div className="page-bg flex min-h-screen flex-col">
       <Navbar />
-      
-      <main className="flex-grow pt-28 pb-12">
-        <div className="container mx-auto px-4">
-          <h1 className="text-3xl font-bold text-white mb-8">Ma Liste</h1>
-          
-          {myList.length > 0 ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-              {myList.map(item => (
-                <ContentCard
-                  key={item.id}
-                  id={item.id}
-                  title={item.title}
-                  image={item.posterImage}
-                  type={item.type}
-                  isPremium={item.isPremium}
-                  isAuthenticated={isAuthenticated}
-                  inMyList={true}
-                />
+
+      <main className="flex-1">
+        <PageHero
+          eyebrow="Votre espace"
+          title="Ma liste"
+          description="Tous les titres que vous avez mis de côté, prêts à être lancés."
+          backdrop={items[0]?.backdropImage}
+          aside={
+            <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-5 py-4 backdrop-blur-md">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-flix-red/15 text-flix-red">
+                <Bookmark className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="font-display text-2xl font-black leading-none text-white">
+                  {storedIds.length}
+                </p>
+                <p className="mt-1 text-[11px] uppercase tracking-wider text-white/40">
+                  Titre{storedIds.length > 1 ? 's' : ''} enregistré{storedIds.length > 1 ? 's' : ''}
+                </p>
+              </div>
+            </div>
+          }
+        >
+          {items.length > 0 && (
+            <div className="flex w-fit gap-1 rounded-full border border-white/[0.07] bg-white/[0.03] p-1 backdrop-blur-md">
+              {FILTERS.map((item) => (
+                <button
+                  key={item.value}
+                  type="button"
+                  onClick={() => setFilter(item.value)}
+                  className={cn(
+                    'rounded-full px-4 py-2 text-[13px] font-medium transition-all duration-300 sm:px-5',
+                    filter === item.value ? 'bg-white text-flix-black' : 'text-white/50 hover:text-white'
+                  )}
+                >
+                  {item.label}
+                  <span
+                    className={cn(
+                      'ml-2 text-[11px]',
+                      filter === item.value ? 'text-flix-black/50' : 'text-white/30'
+                    )}
+                  >
+                    {counts[item.value]}
+                  </span>
+                </button>
               ))}
             </div>
-          ) : (
-            <div className="py-16 text-center bg-netflux-dark/30 rounded-lg">
-              <div className="inline-flex rounded-full bg-netflux-dark/50 p-6 mb-4">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" className="h-8 w-8 text-netflux-gray">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
-                </svg>
-              </div>
-              <h3 className="text-xl text-white mb-2">Votre liste est vide</h3>
-              <p className="text-netflux-gray">
-                Vous n'avez pas encore ajouté de contenu à votre liste.
-              </p>
-            </div>
           )}
-        </div>
+        </PageHero>
+
+        <section className="shell pb-20">
+          {isLoading ? (
+            <GridSkeleton count={12} />
+          ) : (
+            <ContentGrid
+              items={filtered}
+              isAuthenticated={isAuthenticated}
+              userList={storedIds}
+              emptyTitle="Votre liste est vide"
+              emptyDescription="Ajoutez des films et des séries depuis le catalogue pour les retrouver ici en un clin d'œil."
+              emptyAction={
+                <Link to="/films" className="btn-red">
+                  <Compass className="h-4 w-4" />
+                  Explorer le catalogue
+                </Link>
+              }
+            />
+          )}
+        </section>
       </main>
-      
-    
+
     </div>
   );
 };

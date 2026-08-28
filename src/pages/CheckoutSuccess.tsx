@@ -1,145 +1,135 @@
-
 import React, { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Navbar from '@/components/Navbar';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { CheckCircle, Download, Play, Star } from 'lucide-react';
+import { Check, Download, Play, Sparkles, Crown, ArrowRight, Mail } from 'lucide-react';
+
+const features = [
+  {
+    icon: Play,
+    title: 'Streaming illimité',
+    description: 'Tout le catalogue Premium, sans aucune restriction.',
+  },
+  {
+    icon: Download,
+    title: 'Téléchargements',
+    description: 'Emportez vos titres favoris et regardez-les hors-ligne.',
+  },
+  {
+    icon: Sparkles,
+    title: 'Qualité maximale',
+    description: '4K Ultra HD, HDR et audio Dolby Atmos®.',
+  },
+];
 
 const CheckoutSuccess = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const authStatus = localStorage.getItem('isAuthenticated') === 'true';
-    const premiumStatus = localStorage.getItem('isPremium') === 'true';
-    
-    if (!authStatus || !premiumStatus) {
-      navigate('/premium');
-    }
+    const isAuthenticated = localStorage.getItem('isAuthenticated') === 'true';
+    const isPremium = localStorage.getItem('isPremium') === 'true';
+    if (!isAuthenticated || !isPremium) navigate('/premium');
   }, [navigate]);
 
-  const subscriptionPlan = localStorage.getItem('subscriptionPlan');
+  const plan = localStorage.getItem('subscriptionPlan');
   const subscriptionDate = localStorage.getItem('subscriptionDate');
-
-  const features = [
-    {
-      icon: Play,
-      title: "Streaming illimité",
-      description: "Accédez à tout notre catalogue Premium sans limitations"
-    },
-    {
-      icon: Download,
-      title: "Téléchargements",
-      description: "Téléchargez vos contenus favoris pour les regarder hors ligne"
-    },
-    {
-      icon: Star,
-      title: "Qualité 4K",
-      description: "Profitez de la meilleure qualité vidéo disponible"
-    }
-  ];
+  const paymentMethod = localStorage.getItem('paymentMethod');
 
   return (
-    <div className="flex flex-col min-h-screen bg-netflux-black">
+    <div className="page-bg flex min-h-screen flex-col">
       <Navbar />
-      
-      <main className="flex-grow pt-24 pb-12">
-        <div className="container mx-auto px-4 max-w-4xl">
-          <div className="text-center mb-8">
-            <div className="inline-flex rounded-full bg-green-500/20 p-3 mb-4">
-              <CheckCircle className="h-12 w-12 text-green-500" />
+
+      <main className="flex-1 pb-20 pt-28 lg:pt-32">
+        <div className="shell max-w-4xl">
+          {/* Confirmation */}
+          <div className="relative mb-6 overflow-hidden rounded-3xl border border-white/[0.07] bg-flix-surface p-8 text-center sm:p-12">
+            <div className="aurora" />
+
+            <div className="relative">
+              <span className="mx-auto mb-7 flex h-20 w-20 items-center justify-center rounded-3xl bg-flix-mint/15 text-flix-mint ring-1 ring-flix-mint/30">
+                <Check className="h-9 w-9" strokeWidth={2.5} />
+              </span>
+
+              <div className="mb-5 flex justify-center">
+                <span className="badge-premium">
+                  <Crown className="h-3 w-3" />
+                  Premium activé
+                </span>
+              </div>
+
+              <h1 className="mb-4 font-display text-3xl font-black tracking-tight text-white sm:text-5xl">
+                Tout est prêt.
+              </h1>
+              <p className="mx-auto mb-10 max-w-md text-[15px] leading-relaxed text-white/45">
+                Votre abonnement est actif immédiatement. Le catalogue complet vous attend.
+              </p>
+
+              {/* Détails */}
+              <dl className="mx-auto mb-10 grid max-w-2xl gap-4 rounded-2xl border border-white/[0.07] bg-white/[0.02] p-6 text-left sm:grid-cols-3">
+                <div>
+                  <dt className="mb-1 text-[11px] uppercase tracking-wider text-white/35">
+                    Formule
+                  </dt>
+                  <dd className="text-sm font-semibold text-white">
+                    {plan === 'yearly' ? 'Premium Annuel' : 'Premium Mensuel'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="mb-1 text-[11px] uppercase tracking-wider text-white/35">
+                    Activé le
+                  </dt>
+                  <dd className="text-sm font-semibold text-white">
+                    {subscriptionDate
+                      ? new Date(subscriptionDate).toLocaleDateString('fr-FR', {
+                          year: 'numeric',
+                          month: 'long',
+                          day: 'numeric',
+                        })
+                      : '—'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="mb-1 text-[11px] uppercase tracking-wider text-white/35">
+                    Paiement
+                  </dt>
+                  <dd className="text-sm font-semibold text-white">
+                    {paymentMethod || 'Carte bancaire'}
+                  </dd>
+                </div>
+              </dl>
+
+              <div className="flex flex-wrap justify-center gap-3">
+                <Link to="/" className="btn-red">
+                  <Play className="h-4 w-4 fill-current" />
+                  Commencer à regarder
+                </Link>
+                <Link to="/profile" className="btn-ghost-glass">
+                  Gérer mon abonnement
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </div>
+
+              <p className="mt-7 flex items-center justify-center gap-1.5 text-[12px] text-white/30">
+                <Mail className="h-3.5 w-3.5" />
+                Un e-mail de confirmation vous a été envoyé.
+              </p>
             </div>
-            <h1 className="text-4xl font-bold text-white mb-4">
-              Félicitations !
-            </h1>
-            <p className="text-xl text-netflux-gray">
-              Votre abonnement Premium a été activé avec succès
-            </p>
           </div>
 
-          <Card className="bg-netflux-dark border-netflux-dark/50 mb-8">
-            <CardHeader>
-              <CardTitle className="text-center">Détails de votre abonnement</CardTitle>
-            </CardHeader>
-            <CardContent className="text-center space-y-4">
-              <div>
-                <p className="text-netflux-gray">Plan sélectionné</p>
-                <p className="text-xl font-semibold text-white">
-                  {subscriptionPlan === 'yearly' ? 'Premium Annuel' : 'Premium Mensuel'}
-                </p>
+          {/* Avantages débloqués */}
+          <div className="stagger grid gap-4 sm:grid-cols-3">
+            {features.map(({ icon: Icon, title, description }) => (
+              <div key={title} className="surface surface-hover group p-6">
+                <span className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-flix-red transition-colors duration-300 group-hover:border-flix-red/40 group-hover:bg-flix-red/10">
+                  <Icon className="h-5 w-5" />
+                </span>
+                <h3 className="mb-1.5 text-[15px] font-semibold text-white">{title}</h3>
+                <p className="text-[13px] leading-relaxed text-white/40">{description}</p>
               </div>
-              
-              {subscriptionDate && (
-                <div>
-                  <p className="text-netflux-gray">Date d'activation</p>
-                  <p className="text-white">
-                    {new Date(subscriptionDate).toLocaleDateString('fr-FR', {
-                      year: 'numeric',
-                      month: 'long',
-                      day: 'numeric'
-                    })}
-                  </p>
-                </div>
-              )}
-
-              <div className="pt-4">
-                <p className="text-sm text-netflux-gray mb-4">
-                  Vous recevrez un email de confirmation dans quelques minutes.
-                </p>
-                
-                <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                  <Button 
-                    onClick={() => navigate('/')}
-                    className="bg-netflux-red hover:bg-netflux-red/90"
-                  >
-                    Découvrir le contenu Premium
-                  </Button>
-                  <Button 
-                    variant="outline"
-                    onClick={() => navigate('/profile')}
-                    className="border-white/20 text-white hover:bg-white/10"
-                  >
-                    Gérer mon abonnement
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <div className="grid md:grid-cols-3 gap-6 mb-8">
-            {features.map((feature, index) => (
-              <Card key={index} className="bg-netflux-dark/50 border-netflux-dark/50 text-center">
-                <CardContent className="pt-6">
-                  <div className="inline-flex rounded-full bg-netflux-red/20 p-3 mb-4">
-                    <feature.icon className="h-6 w-6 text-netflux-red" />
-                  </div>
-                  <h3 className="text-lg font-semibold text-white mb-2">{feature.title}</h3>
-                  <p className="text-sm text-netflux-gray">{feature.description}</p>
-                </CardContent>
-              </Card>
             ))}
           </div>
-
-          <Card className="bg-gradient-to-r from-netflux-red/20 to-netflux-red/10 border-netflux-red/30">
-            <CardContent className="pt-6 text-center">
-              <h3 className="text-xl font-semibold text-white mb-2">
-                Prêt à commencer ?
-              </h3>
-              <p className="text-netflux-gray mb-4">
-                Explorez dès maintenant notre catalogue exclusif de contenu Premium
-              </p>
-              <Button 
-                onClick={() => navigate('/')}
-                className="bg-netflux-red hover:bg-netflux-red/90"
-                size="lg"
-              >
-                Commencer à regarder
-              </Button>
-            </CardContent>
-          </Card>
         </div>
       </main>
-      
+
     </div>
   );
 };
