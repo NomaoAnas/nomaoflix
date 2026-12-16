@@ -1,14 +1,19 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AuthLayout, { AuthField } from '@/components/AuthLayout';
 import { useToast } from '@/hooks/use-toast';
 import { Eye, EyeOff, Loader2, ArrowRight, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-/** Score de robustesse du mot de passe, de 0 à 4. */
+const MIN_PASSWORD_LENGTH = 8;
+
+/**
+ * Score de robustesse du mot de passe, de 0 à 4.
+ * Un mot de passe trop court vaut toujours 0, quels que soient les caractères utilisés.
+ */
 const getPasswordScore = (value: string) => {
-  let score = 0;
-  if (value.length >= 8) score += 1;
+  if (value.length < MIN_PASSWORD_LENGTH) return 0;
+  let score = 1;
   if (/[A-Z]/.test(value)) score += 1;
   if (/[0-9]/.test(value)) score += 1;
   if (/[^A-Za-z0-9]/.test(value)) score += 1;
@@ -33,6 +38,10 @@ const Register = () => {
 
   const navigate = useNavigate();
   const { toast } = useToast();
+  const submitTimer = useRef<ReturnType<typeof setTimeout>>();
+
+  // Annule l'inscription simulée si l'utilisateur quitte la page avant la fin
+  useEffect(() => () => clearTimeout(submitTimer.current), []);
 
   const score = useMemo(() => getPasswordScore(password), [password]);
   const passwordsMatch = confirmPassword.length > 0 && password === confirmPassword;
@@ -48,6 +57,28 @@ const Register = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isLoading) return;
+
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim().toLowerCase();
+
+    if (!trimmedName) {
+      toast({
+        title: 'Nom manquant',
+        description: 'Veuillez indiquer votre nom.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      toast({
+        title: 'Mot de passe trop court',
+        description: `Le mot de passe doit contenir au moins ${MIN_PASSWORD_LENGTH} caractères.`,
+        variant: 'destructive',
+      });
+      return;
+    }
 
     if (password !== confirmPassword) {
       toast({
@@ -59,10 +90,10 @@ const Register = () => {
     }
 
     setIsLoading(true);
-    setTimeout(() => {
+    submitTimer.current = setTimeout(() => {
       toast({ title: 'Bienvenue !', description: 'Votre compte a été créé avec succès.' });
       setIsLoading(false);
-      createAccount(name, email);
+      createAccount(trimmedName, trimmedEmail);
     }, 1000);
   };
 
