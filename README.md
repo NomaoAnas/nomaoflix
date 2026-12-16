@@ -20,9 +20,9 @@ Plateforme de streaming de démonstration : catalogue de films et de séries ali
 
 ### Application mobile (Expo)
 
-| Accueil | Films | Fiche d'un film |
-| --- | --- | --- |
-| <img src="docs/screenshots/app-accueil.png" alt="Accueil de l'application" width="240"> | <img src="docs/screenshots/app-films.png" alt="Catalogue des films dans l'application" width="240"> | <img src="docs/screenshots/app-detail.png" alt="Fiche d'un film dans l'application" width="240"> |
+| Accueil | Films | Fiche | Recherche |
+| --- | --- | --- | --- |
+| <img src="docs/screenshots/app-accueil.png" alt="Accueil de l'application" width="200"> | <img src="docs/screenshots/app-films.png" alt="Catalogue des films dans l'application" width="200"> | <img src="docs/screenshots/app-detail.png" alt="Fiche d'un film dans l'application" width="200"> | <img src="docs/screenshots/app-recherche.png" alt="Recherche dans l'application" width="200"> |
 
 ## Fonctionnalités
 
