@@ -6,19 +6,23 @@ Plateforme de streaming de démonstration : catalogue de films et de séries ali
 
 ### Site web
 
-| Accueil | Films |
-| --- | --- |
-| ![Page d'accueil du site](docs/screenshots/web-accueil.png) | ![Catalogue des films](docs/screenshots/web-films.png) |
+**Accueil**
 
-| Fiche d'un film | Accueil sur mobile (390 × 844) |
-| --- | --- |
-| ![Fiche détaillée d'un film](docs/screenshots/web-detail.png) | <img src="docs/screenshots/mobile-accueil.png" alt="Accueil du site sur mobile" width="260"> |
+![Page d'accueil du site](docs/screenshots/web-accueil.png)
+
+**Recherche** (films et séries pour « Rook »)
+
+![Résultats de recherche pour « Rook »](docs/screenshots/web-recherche.png)
+
+**Connexion**
+
+![Page de connexion](docs/screenshots/web-connexion.png)
 
 ### Application mobile (Expo)
 
-| Accueil | Films | Fiche | Recherche |
-| --- | --- | --- | --- |
-| <img src="docs/screenshots/app-accueil.png" alt="Accueil de l'application" width="200"> | <img src="docs/screenshots/app-films.png" alt="Catalogue des films dans l'application" width="200"> | <img src="docs/screenshots/app-detail.png" alt="Fiche d'un film dans l'application" width="200"> | <img src="docs/screenshots/app-recherche.png" alt="Recherche dans l'application" width="200"> |
+| Accueil | Films | Fiche d'un film |
+| --- | --- | --- |
+| <img src="docs/screenshots/app-accueil.png" alt="Accueil de l'application" width="240"> | <img src="docs/screenshots/app-films.png" alt="Catalogue des films dans l'application" width="240"> | <img src="docs/screenshots/app-detail.png" alt="Fiche d'un film dans l'application" width="240"> |
 
 ## Fonctionnalités
 
